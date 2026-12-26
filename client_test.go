@@ -70,7 +70,7 @@ func TestServer(t *testing.T) {
 	for i, p := range pieces {
 		n := int64(i + 1)
 		done := must[*UploadPartResult](t)(c.UploadPart(ctx, "go-test", UploadPartRequest{Key: "large", ID: up.ID, Part: n}, strings.NewReader(p), int64(len(p))))
-		parts = append(parts, CompleteUploadPart{Part: n, Etag: done.Etag})
+		parts = append(parts, CompleteUploadPart{Part: n, ETag: done.ETag})
 	}
 	must[*CompleteUploadResult](t)(c.CompleteUpload(ctx, "go-test", CompleteUploadRequest{Key: "large", ID: up.ID, Parts: parts}))
 	r = must[io.ReadCloser](t)(c.GetObject(ctx, "go-test", GetObjectRequest{Key: "large"}))

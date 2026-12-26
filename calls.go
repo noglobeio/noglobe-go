@@ -114,6 +114,22 @@ type Bucket struct {
 	Objects int64 `json:"objects"`
 	Bytes int64 `json:"bytes"`
 	HasPolicy bool `json:"has_policy"`
+	// Readable without an account: everything, or something in it. One of all, some, 
+	Public *string `json:"public,omitempty"`
+}
+
+// Link is part of an answer or a request of the API.
+type Link struct {
+	ID string `json:"id"`
+	Key string `json:"key"`
+	By string `json:"by"`
+	// Unix seconds
+	CreatedAt int64 `json:"created_at"`
+	// Unix seconds
+	ExpiresAt int64 `json:"expires_at"`
+	Download bool `json:"download"`
+	// Path and query of the link, for its creator and root
+	Address *string `json:"address,omitempty"`
 }
 
 // LifecycleRule is part of an answer or a request of the API.
@@ -411,6 +427,29 @@ type ListDeletedObjectsResultEntry struct {
 	DeletedAt int64 `json:"deleted_at"`
 }
 
+// GetSharingResult is part of an answer or a request of the API.
+type GetSharingResult struct {
+	Enabled bool `json:"enabled"`
+	Base *string `json:"base,omitempty"`
+	Public []GetSharingResultPublic `json:"public"`
+	Links []Link `json:"links"`
+	CanPublishAll bool `json:"can_publish_all"`
+}
+
+// GetSharingResultPublic is part of an answer or a request of the API.
+type GetSharingResultPublic struct {
+	Path string `json:"path"`
+	Address string `json:"address"`
+	By string `json:"by"`
+	// Unix seconds
+	At int64 `json:"at"`
+}
+
+// SetPublicResult is part of an answer or a request of the API.
+type SetPublicResult struct {
+	Address string `json:"address"`
+}
+
 // PutObjectResult is part of an answer or a request of the API.
 type PutObjectResult struct {
 	ETag string `json:"etag"`
@@ -606,6 +645,30 @@ type UndeleteObjectRequest struct {
 type ListObjectsRequest struct {
 	Prefix *string `json:"-"`
 	After *string `json:"-"`
+}
+
+// GetSharingRequest holds the arguments of [Client.GetSharing].
+type GetSharingRequest struct {
+	Key *string `json:"-"`
+}
+
+// SetPublicRequest holds the arguments of [Client.SetPublic].
+type SetPublicRequest struct {
+	// Object key, folder with a / at the end, or empty for the bucket
+	Path string `json:"path"`
+	Public bool `json:"public"`
+}
+
+// CreateLinkRequest holds the arguments of [Client.CreateLink].
+type CreateLinkRequest struct {
+	Key string `json:"key"`
+	Seconds int64 `json:"seconds"`
+	Download bool `json:"download"`
+}
+
+// EndLinkRequest holds the arguments of [Client.EndLink].
+type EndLinkRequest struct {
+	ID string `json:"-"`
 }
 
 // GetObjectDetailsRequest holds the arguments of [Client.GetObjectDetails].
@@ -991,6 +1054,35 @@ func (c *Client) ListObjects(ctx context.Context, bucket string, req ListObjects
 	}
 	out := new(json.RawMessage)
 	return out, c.Do(ctx, "GET", path("/buckets/%s/objects", bucket), q, nil, out)
+}
+
+// GetSharing: What people without an account can read.
+func (c *Client) GetSharing(ctx context.Context, bucket string, req GetSharingRequest) (*GetSharingResult, error) {
+	q := query{}
+	if req.Key != nil {
+		q.set("key", *req.Key)
+	}
+	out := new(GetSharingResult)
+	return out, c.Do(ctx, "GET", path("/buckets/%s/sharing", bucket), q, nil, out)
+}
+
+// SetPublic: Make an object, a folder or the bucket public or private.
+func (c *Client) SetPublic(ctx context.Context, bucket string, req SetPublicRequest) (*SetPublicResult, error) {
+	out := new(SetPublicResult)
+	return out, c.Do(ctx, "PUT", path("/buckets/%s/sharing/public", bucket), nil, req, out)
+}
+
+// CreateLink: Create a link to an object.
+func (c *Client) CreateLink(ctx context.Context, bucket string, req CreateLinkRequest) (*Link, error) {
+	out := new(Link)
+	return out, c.Do(ctx, "POST", path("/buckets/%s/sharing/links", bucket), nil, req, out)
+}
+
+// EndLink: End a link.
+func (c *Client) EndLink(ctx context.Context, bucket string, req EndLinkRequest) error {
+	q := query{}
+	q.set("id", req.ID)
+	return c.Do(ctx, "DELETE", path("/buckets/%s/sharing/links", bucket), q, nil, nil)
 }
 
 // GetObjectDetails: Details of an object.

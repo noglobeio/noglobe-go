@@ -1,6 +1,6 @@
 name: Test
 on:
-  push: { branches: [main] }
+  push: { branches: [main, develop] }
   pull_request:
 permissions: { contents: read }
 jobs:
@@ -8,8 +8,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { persist-credentials: false }
-      - uses: actions/setup-go@v5
-        with: { go-version: "1.22", cache: false }
+      - uses: actions/setup-go@v7
+        with: { go-version: "1.23", cache: false }
       - run: test -z "$(gofmt -l .)" && go vet ./... && go test ./...

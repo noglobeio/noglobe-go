@@ -65,6 +65,19 @@ func TestServer(t *testing.T) {
 		t.Fatal(string(b))
 	}
 	ok(r.Close())
+	up := must[*BeginUploadResult](t)(c.BeginUpload(ctx, "go-test", BeginUploadRequest{Key: "large"}))
+	pieces, parts := []string{strings.Repeat("1", 5<<20), strings.Repeat("2", 100)}, []CompleteUploadPart{}
+	for i, p := range pieces {
+		n := int64(i + 1)
+		done := must[*UploadPartResult](t)(c.UploadPart(ctx, "go-test", UploadPartRequest{Key: "large", ID: up.ID, Part: n}, strings.NewReader(p), int64(len(p))))
+		parts = append(parts, CompleteUploadPart{Part: n, Etag: done.Etag})
+	}
+	must[*CompleteUploadResult](t)(c.CompleteUpload(ctx, "go-test", CompleteUploadRequest{Key: "large", ID: up.ID, Parts: parts}))
+	r = must[io.ReadCloser](t)(c.GetObject(ctx, "go-test", GetObjectRequest{Key: "large"}))
+	if b := must[[]byte](t)(io.ReadAll(r)); string(b) != strings.Join(pieces, "") {
+		t.Fatal("the large object differs")
+	}
+	ok(r.Close())
 	v := must[*ListObjectVersionsResult](t)(c.ListObjectVersions(ctx, "go-test", ListObjectVersionsRequest{Key: "a b/ü?.txt"}))
 	if len(v.Versions) != 2 || *v.Versions[1].Size != 3 {
 		t.Fatal(v)
@@ -79,6 +92,18 @@ func TestServer(t *testing.T) {
 	rules := []LifecycleRule{{ID: "r", Enabled: true, Prefix: "x/", ExpireDays: Ptr(int64(3))}}
 	ok(c.PutBucketLifecycle(ctx, "go-test", PutBucketLifecycleRequest{Rules: rules}))
 	if l := must[*GetBucketLifecycleResult](t)(c.GetBucketLifecycle(ctx, "go-test")); *l.Rules[0].ExpireDays != 3 {
+		t.Fatal(l)
+	}
+	ok(c.PutBucketTags(ctx, "go-test", PutBucketTagsRequest{Tags: map[string]string{"team": "media"}}))
+	ok(c.CreateTarget(ctx, CreateTargetRequest{Name: "hook", Kind: "webhook", URL: "http://127.0.0.1:9/"}))
+	note := []NotificationRule{{ID: "n", Target: "hook", Events: []string{"s3:ObjectCreated:*"}}}
+	ok(c.PutBucketNotifications(ctx, "go-test", PutBucketNotificationsRequest{Rules: note}))
+	n := must[*GetBucketNotificationsResult](t)(c.GetBucketNotifications(ctx, "go-test"))
+	if n.Rules[0].Queue == nil || n.Rules[0].Queue.Waiting != 0 {
+		t.Fatal(n)
+	}
+	ok(c.PutBucketNotifications(ctx, "go-test", PutBucketNotificationsRequest{Rules: n.Rules}))
+	if l := must[*Cluster](t)(c.GetCluster(ctx)); l.Scrub.Days != 30 {
 		t.Fatal(l)
 	}
 	ok(c.Logout(ctx))

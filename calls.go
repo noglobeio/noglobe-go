@@ -13,61 +13,97 @@ var _ json.RawMessage
 // Session is part of an answer or a request of the API.
 type Session struct {
 	// One of ok, mfa_required, mfa_enrollment_required
-	Status    string `json:"status"`
-	User      string `json:"user"`
+	Status string `json:"status"`
+	User string `json:"user"`
 	CsrfToken string `json:"csrf_token"`
+}
+
+// SessionInfo is part of an answer or a request of the API.
+type SessionInfo struct {
+	User string `json:"user"`
+	IsRoot bool `json:"is_root"`
+	// Actions on users and the deployment, such as iam:CreateUser, that work on at least one resource. Empty until the second factor is done
+	Permissions []string `json:"permissions"`
+	// One of ok, mfa_required, mfa_enrollment_required
+	Status string `json:"status"`
+	MFAEnrolled bool `json:"mfa_enrolled"`
+	HasPassword bool `json:"has_password"`
+	CsrfToken string `json:"csrf_token"`
+	// Unix seconds
+	ExpiresAtUnix int64 `json:"expires_at_unix"`
+	IdleTimeoutSecs int64 `json:"idle_timeout_secs"`
 }
 
 // AccessKey is part of an answer or a request of the API.
 type AccessKey struct {
 	AccessKeyID string `json:"access_key_id"`
-	Owner       string `json:"owner"`
+	Owner string `json:"owner"`
 	// One of active, inactive
 	Status string `json:"status"`
 	// Unix seconds
-	CreatedAt      int64  `json:"created_at"`
-	ExpiresAt      *int64 `json:"expires_at,omitempty"`
-	ServiceAccount bool   `json:"service_account"`
-	Description    string `json:"description"`
+	CreatedAt int64 `json:"created_at"`
+	ExpiresAt *int64 `json:"expires_at,omitempty"`
+	ServiceAccount bool `json:"service_account"`
+	Description string `json:"description"`
 }
 
 // NewAccessKey is part of an answer or a request of the API.
 type NewAccessKey struct {
 	AccessKeyID string `json:"access_key_id"`
-	Owner       string `json:"owner"`
+	Owner string `json:"owner"`
 	// One of active, inactive
 	Status string `json:"status"`
 	// Unix seconds
-	CreatedAt      int64  `json:"created_at"`
-	ExpiresAt      *int64 `json:"expires_at,omitempty"`
-	ServiceAccount bool   `json:"service_account"`
-	Description    string `json:"description"`
+	CreatedAt int64 `json:"created_at"`
+	ExpiresAt *int64 `json:"expires_at,omitempty"`
+	ServiceAccount bool `json:"service_account"`
+	Description string `json:"description"`
 	// Returned only here
 	SecretKey string `json:"secret_key"`
 }
 
 // User is part of an answer or a request of the API.
 type User struct {
-	Name   string `json:"name"`
-	IsRoot bool   `json:"is_root"`
+	Name string `json:"name"`
+	IsRoot bool `json:"is_root"`
 	// One of active, disabled
 	Status string `json:"status"`
 	// Unix seconds
-	CreatedAt   int64    `json:"created_at"`
-	MFAEnabled  bool     `json:"mfa_enabled"`
-	Groups      []string `json:"groups"`
-	Policies    []string `json:"policies"`
-	Locked      bool     `json:"locked"`
-	PasswordSet bool     `json:"password_set"`
+	CreatedAt int64 `json:"created_at"`
+	MFAEnabled bool `json:"mfa_enabled"`
+	Groups []string `json:"groups"`
+	Policies []string `json:"policies"`
+	Locked bool `json:"locked"`
+	PasswordSet bool `json:"password_set"`
+}
+
+// UserDetail is part of an answer or a request of the API.
+type UserDetail struct {
+	Name string `json:"name"`
+	IsRoot bool `json:"is_root"`
+	// One of active, disabled
+	Status string `json:"status"`
+	// Unix seconds
+	CreatedAt int64 `json:"created_at"`
+	MFAEnabled bool `json:"mfa_enabled"`
+	Groups []string `json:"groups"`
+	Policies []string `json:"policies"`
+	Locked bool `json:"locked"`
+	PasswordSet bool `json:"password_set"`
+	IsSelf bool `json:"is_self"`
+	// False if this user has administrative rights that the caller lacks
+	CanManage bool `json:"can_manage"`
+	SessionCount int64 `json:"session_count"`
+	AccessKeys []AccessKey `json:"access_keys"`
 }
 
 // Group is part of an answer or a request of the API.
 type Group struct {
 	Name string `json:"name"`
 	// Unix seconds
-	CreatedAt int64    `json:"created_at"`
-	Members   []string `json:"members"`
-	Policies  []string `json:"policies"`
+	CreatedAt int64 `json:"created_at"`
+	Members []string `json:"members"`
+	Policies []string `json:"policies"`
 }
 
 // Bucket is part of an answer or a request of the API.
@@ -75,37 +111,124 @@ type Bucket struct {
 	Name string `json:"name"`
 	// Unix seconds
 	CreatedAt int64 `json:"created_at"`
-	Objects   int64 `json:"objects"`
-	Bytes     int64 `json:"bytes"`
-	HasPolicy bool  `json:"has_policy"`
+	Objects int64 `json:"objects"`
+	Bytes int64 `json:"bytes"`
+	HasPolicy bool `json:"has_policy"`
 }
 
 // LifecycleRule is part of an answer or a request of the API.
 type LifecycleRule struct {
-	ID          string `json:"id"`
-	Enabled     bool   `json:"enabled"`
-	Prefix      string `json:"prefix"`
-	LargerThan  *int64 `json:"larger_than,omitempty"`
+	ID string `json:"id"`
+	Enabled bool `json:"enabled"`
+	Prefix string `json:"prefix"`
+	LargerThan *int64 `json:"larger_than,omitempty"`
 	SmallerThan *int64 `json:"smaller_than,omitempty"`
-	ExpireDays  *int64 `json:"expire_days,omitempty"`
+	ExpireDays *int64 `json:"expire_days,omitempty"`
 	// Unix seconds, midnight UTC
-	ExpireDate     *int64 `json:"expire_date,omitempty"`
-	ExpireMarkers  *bool  `json:"expire_markers,omitempty"`
+	ExpireDate *int64 `json:"expire_date,omitempty"`
+	ExpireMarkers *bool `json:"expire_markers,omitempty"`
 	NoncurrentDays *int64 `json:"noncurrent_days,omitempty"`
 	NoncurrentKeep *int64 `json:"noncurrent_keep,omitempty"`
-	AbortDays      *int64 `json:"abort_days,omitempty"`
+	AbortDays *int64 `json:"abort_days,omitempty"`
+	// Only objects with all of these tags
+	Tags map[string]string `json:"tags,omitempty"`
+}
+
+// CorsRule is part of an answer or a request of the API.
+type CorsRule struct {
+	ID *string `json:"id,omitempty"`
+	Origins []string `json:"origins"`
+	Methods []string `json:"methods"`
+	Headers []string `json:"headers,omitempty"`
+	Expose []string `json:"expose,omitempty"`
+	// Seconds
+	MaxAge *int64 `json:"max_age,omitempty"`
+}
+
+// Queue is part of an answer or a request of the API.
+type Queue struct {
+	// Events that are not sent yet
+	Waiting int64 `json:"waiting"`
+	// Events dropped because too many were waiting
+	Lost int64 `json:"lost"`
+	// Why the last attempt failed
+	Error *string `json:"error,omitempty"`
+	// Unix seconds
+	Since *int64 `json:"since,omitempty"`
+	// Existing objects are being copied
+	Syncing *bool `json:"syncing,omitempty"`
+}
+
+// NotificationRule is part of an answer or a request of the API.
+type NotificationRule struct {
+	ID string `json:"id"`
+	// Name of a web hook
+	Target string `json:"target"`
+	// Such as s3:ObjectCreated:*
+	Events []string `json:"events"`
+	Prefix *string `json:"prefix,omitempty"`
+	Suffix *string `json:"suffix,omitempty"`
+	Queue *Queue `json:"queue,omitempty"`
+}
+
+// ReplicationRule is part of an answer or a request of the API.
+type ReplicationRule struct {
+	ID string `json:"id"`
+	Enabled bool `json:"enabled"`
+	// Name of an S3 server
+	Target string `json:"target"`
+	// Bucket on that server
+	Bucket string `json:"bucket"`
+	Prefix *string `json:"prefix,omitempty"`
+	// Also delete there what is deleted here
+	Deletes *bool `json:"deletes,omitempty"`
+	// Copy the objects that exist already
+	Existing *bool `json:"existing,omitempty"`
+	Queue *Queue `json:"queue,omitempty"`
+}
+
+// Target is part of an answer or a request of the API.
+type Target struct {
+	Name string `json:"name"`
+	// One of webhook, s3
+	Kind string `json:"kind"`
+	URL string `json:"url"`
+	Region string `json:"region"`
+	AccessKey string `json:"access_key"`
+	HasSecret bool `json:"has_secret"`
+	// Certificate authority in PEM format; empty: the public ones
+	Ca string `json:"ca"`
+	// Buckets that use it
+	Buckets []string `json:"buckets"`
+}
+
+// DiskCheck is part of an answer or a request of the API.
+type DiskCheck struct {
+	// Unix seconds; null: requested, not begun
+	StartedAt *int64 `json:"started_at,omitempty"`
+	// Unix seconds; null: running
+	FinishedAt *int64 `json:"finished_at,omitempty"`
+	Chunks int64 `json:"chunks"`
+	Bytes int64 `json:"bytes"`
+	// Bad copies that are replaced from good ones
+	Replaced int64 `json:"replaced"`
+	// Bad copies without a good one
+	Lost int64 `json:"lost"`
+	LostObjects []string `json:"lost_objects"`
+	// Why the check ended early
+	Stopped *string `json:"stopped,omitempty"`
 }
 
 // ObjectVersion is part of an answer or a request of the API.
 type ObjectVersion struct {
-	ID     string  `json:"id"`
-	Latest bool    `json:"latest"`
-	Marker bool    `json:"marker"`
-	Size   *int64  `json:"size,omitempty"`
-	ETag   *string `json:"etag,omitempty"`
+	ID string `json:"id"`
+	Latest bool `json:"latest"`
+	Marker bool `json:"marker"`
+	Size *int64 `json:"size,omitempty"`
+	ETag *string `json:"etag,omitempty"`
 	// Unix seconds
-	Modified  int64                   `json:"modified"`
-	LegalHold bool                    `json:"legal_hold"`
+	Modified int64 `json:"modified"`
+	LegalHold bool `json:"legal_hold"`
 	Retention *ObjectVersionRetention `json:"retention,omitempty"`
 }
 
@@ -119,18 +242,18 @@ type ObjectVersionRetention struct {
 
 // Provider is part of an answer or a request of the API.
 type Provider struct {
-	ID          *string `json:"id,omitempty"`
-	DisplayName string  `json:"display_name"`
-	Enabled     bool    `json:"enabled"`
-	Issuer      string  `json:"issuer"`
-	ClientID    string  `json:"client_id"`
+	ID *string `json:"id,omitempty"`
+	DisplayName string `json:"display_name"`
+	Enabled bool `json:"enabled"`
+	Issuer string `json:"issuer"`
+	ClientID string `json:"client_id"`
 	// Write only; leave out to keep it
-	ClientSecret  *string             `json:"client_secret,omitempty"`
-	Scopes        []string            `json:"scopes"`
-	UsernameClaim string              `json:"username_claim"`
-	GroupsClaim   *string             `json:"groups_claim,omitempty"`
+	ClientSecret *string `json:"client_secret,omitempty"`
+	Scopes []string `json:"scopes"`
+	UsernameClaim string `json:"username_claim"`
+	GroupsClaim *string `json:"groups_claim,omitempty"`
 	GroupMappings map[string][]string `json:"group_mappings,omitempty"`
-	DefaultGroups []string            `json:"default_groups,omitempty"`
+	DefaultGroups []string `json:"default_groups,omitempty"`
 	// Create an account at the first sign-in
 	CreateUsers bool `json:"create_users"`
 	// Only when changing a provider
@@ -140,64 +263,91 @@ type Provider struct {
 // Cluster is part of an answer or a request of the API.
 type Cluster struct {
 	// One of standalone, distributed
-	Mode   string        `json:"mode"`
-	Node   int64         `json:"node"`
-	Leader *int64        `json:"leader,omitempty"`
+	Mode string `json:"mode"`
+	Node int64 `json:"node"`
+	Leader *int64 `json:"leader,omitempty"`
 	Voters ClusterVoters `json:"voters"`
-	Nodes  []ClusterNode `json:"nodes"`
-	Disks  []ClusterDisk `json:"disks"`
+	Nodes []ClusterNode `json:"nodes"`
+	Disks []ClusterDisk `json:"disks"`
 	Repair ClusterRepair `json:"repair"`
+	Scrub ClusterScrub `json:"scrub"`
+	Rebalance ClusterRebalance `json:"rebalance"`
 }
 
 // ClusterVoters is part of an answer or a request of the API.
 type ClusterVoters struct {
-	Total  int64 `json:"total"`
+	Total int64 `json:"total"`
 	Online int64 `json:"online"`
 	Needed int64 `json:"needed"`
 }
 
 // ClusterNode is part of an answer or a request of the API.
 type ClusterNode struct {
-	ID      int64   `json:"id"`
+	ID int64 `json:"id"`
 	Address *string `json:"address,omitempty"`
 	// One of leader, follower, joining, not a member
-	Role   string `json:"role"`
-	Online bool   `json:"online"`
-	This   bool   `json:"this"`
+	Role string `json:"role"`
+	Online bool `json:"online"`
+	This bool `json:"this"`
 }
 
 // ClusterDisk is part of an answer or a request of the API.
 type ClusterDisk struct {
-	ID   string `json:"id"`
+	ID string `json:"id"`
 	Node *int64 `json:"node,omitempty"`
 	// One of online, missing, lost
 	Status string `json:"status"`
-	InUse  bool   `json:"in_use"`
+	InUse bool `json:"in_use"`
+	SizeBytes *int64 `json:"size_bytes,omitempty"`
+	FreeBytes *int64 `json:"free_bytes,omitempty"`
+	// False if too little space is left for new data
+	AcceptsData *bool `json:"accepts_data,omitempty"`
 }
 
 // ClusterRepair is part of an answer or a request of the API.
 type ClusterRepair struct {
 	Queued int64 `json:"queued"`
-	More   bool  `json:"more"`
+	More bool `json:"more"`
+}
+
+// ClusterScrub is part of an answer or a request of the API.
+type ClusterScrub struct {
+	// Every disk is checked so often; 0: never
+	Days int64 `json:"days"`
+	// By disk id
+	Disks map[string]DiskCheck `json:"disks"`
+}
+
+// ClusterRebalance is part of an answer or a request of the API.
+type ClusterRebalance struct {
+	Running bool `json:"running"`
+	StartedAt *int64 `json:"started_at,omitempty"`
+	FinishedAt *int64 `json:"finished_at,omitempty"`
+	Checked int64 `json:"checked"`
+	Moved int64 `json:"moved"`
+	Bytes int64 `json:"bytes"`
+	Failed int64 `json:"failed"`
+	// Why it does not go on at the moment
+	Waiting *string `json:"waiting,omitempty"`
 }
 
 // StartMfaEnrollmentResult is part of an answer or a request of the API.
 type StartMfaEnrollmentResult struct {
-	Secret          string `json:"secret"`
-	OtpauthURI      string `json:"otpauth_uri"`
+	Secret string `json:"secret"`
+	OtpauthURI string `json:"otpauth_uri"`
 	EnrollmentToken string `json:"enrollment_token"`
 }
 
 // FinishMfaEnrollmentResult is part of an answer or a request of the API.
 type FinishMfaEnrollmentResult struct {
-	Status        string   `json:"status"`
+	Status string `json:"status"`
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
 // ListBucketsResult is part of an answer or a request of the API.
 type ListBucketsResult struct {
-	Buckets   []Bucket `json:"buckets"`
-	CanCreate bool     `json:"can_create"`
+	Buckets []Bucket `json:"buckets"`
+	CanCreate bool `json:"can_create"`
 }
 
 // GetBucketPolicyResult is part of an answer or a request of the API.
@@ -208,9 +358,9 @@ type GetBucketPolicyResult struct {
 // SetBucketObjectLockDefault is part of an answer or a request of the API.
 type SetBucketObjectLockDefault struct {
 	// One of GOVERNANCE, COMPLIANCE
-	Mode   string `json:"mode"`
-	Period int64  `json:"period"`
-	Years  bool   `json:"years"`
+	Mode string `json:"mode"`
+	Period int64 `json:"period"`
+	Years bool `json:"years"`
 }
 
 // GetBucketLifecycleResult is part of an answer or a request of the API.
@@ -218,28 +368,72 @@ type GetBucketLifecycleResult struct {
 	Rules []LifecycleRule `json:"rules"`
 }
 
+// GetBucketNotificationsResult is part of an answer or a request of the API.
+type GetBucketNotificationsResult struct {
+	Rules []NotificationRule `json:"rules"`
+	Targets []string `json:"targets"`
+}
+
+// GetBucketReplicationResult is part of an answer or a request of the API.
+type GetBucketReplicationResult struct {
+	Rules []ReplicationRule `json:"rules"`
+	Targets []string `json:"targets"`
+}
+
+// ListTargetsResult is part of an answer or a request of the API.
+type ListTargetsResult struct {
+	Targets []Target `json:"targets"`
+}
+
+// TestTargetResult is part of an answer or a request of the API.
+type TestTargetResult struct {
+	Ok bool `json:"ok"`
+	Message string `json:"message"`
+}
+
 // ListObjectVersionsResult is part of an answer or a request of the API.
 type ListObjectVersionsResult struct {
 	Versions []ObjectVersion `json:"versions"`
-	More     bool            `json:"more"`
+	More bool `json:"more"`
 }
 
 // ListDeletedObjectsResult is part of an answer or a request of the API.
 type ListDeletedObjectsResult struct {
 	Entries []ListDeletedObjectsResultEntry `json:"entries"`
-	Next    *string                         `json:"next,omitempty"`
+	Next *string `json:"next,omitempty"`
 }
 
 // ListDeletedObjectsResultEntry is part of an answer or a request of the API.
 type ListDeletedObjectsResultEntry struct {
 	Key string `json:"key"`
-	ID  string `json:"id"`
+	ID string `json:"id"`
 	// Unix seconds
 	DeletedAt int64 `json:"deleted_at"`
 }
 
 // PutObjectResult is part of an answer or a request of the API.
 type PutObjectResult struct {
+	ETag string `json:"etag"`
+}
+
+// BeginUploadResult is part of an answer or a request of the API.
+type BeginUploadResult struct {
+	ID string `json:"id"`
+}
+
+// UploadPartResult is part of an answer or a request of the API.
+type UploadPartResult struct {
+	ETag string `json:"etag"`
+}
+
+// CompleteUploadPart is part of an answer or a request of the API.
+type CompleteUploadPart struct {
+	Part int64 `json:"part"`
+	ETag string `json:"etag"`
+}
+
+// CompleteUploadResult is part of an answer or a request of the API.
+type CompleteUploadResult struct {
 	ETag string `json:"etag"`
 }
 
@@ -260,15 +454,15 @@ type ListGroupsResult struct {
 
 // CheckPolicyResult is part of an answer or a request of the API.
 type CheckPolicyResult struct {
-	Valid   bool    `json:"valid"`
-	Path    *string `json:"path,omitempty"`
+	Valid bool `json:"valid"`
+	Path *string `json:"path,omitempty"`
 	Message *string `json:"message,omitempty"`
 }
 
 // SimulateResult is part of an answer or a request of the API.
 type SimulateResult struct {
-	Allowed bool              `json:"allowed"`
-	Reason  string            `json:"reason"`
+	Allowed bool `json:"allowed"`
+	Reason string `json:"reason"`
 	Matched []json.RawMessage `json:"matched"`
 }
 
@@ -285,21 +479,21 @@ type StartMfaEnrollmentRequest struct {
 // FinishMfaEnrollmentRequest holds the arguments of [Client.FinishMFAEnrollment].
 type FinishMfaEnrollmentRequest struct {
 	EnrollmentToken string `json:"enrollment_token"`
-	Code            string `json:"code"`
+	Code string `json:"code"`
 }
 
 // ChangePasswordRequest holds the arguments of [Client.ChangePassword].
 type ChangePasswordRequest struct {
 	CurrentPassword string `json:"current_password"`
-	NewPassword     string `json:"new_password"`
+	NewPassword string `json:"new_password"`
 }
 
 // CreateBucketRequest holds the arguments of [Client.CreateBucket].
 type CreateBucketRequest struct {
-	Name       string `json:"name"`
-	Versioning *bool  `json:"versioning,omitempty"`
-	ObjectLock *bool  `json:"object_lock,omitempty"`
-	Encryption *bool  `json:"encryption,omitempty"`
+	Name string `json:"name"`
+	Versioning *bool `json:"versioning,omitempty"`
+	ObjectLock *bool `json:"object_lock,omitempty"`
+	Encryption *bool `json:"encryption,omitempty"`
 }
 
 // PutBucketPolicyRequest holds the arguments of [Client.PutBucketPolicy].
@@ -328,6 +522,61 @@ type PutBucketLifecycleRequest struct {
 	Rules []LifecycleRule `json:"rules"`
 }
 
+// PutBucketTagsRequest holds the arguments of [Client.PutBucketTags].
+type PutBucketTagsRequest struct {
+	Tags map[string]string `json:"tags"`
+}
+
+// PutBucketCorsRequest holds the arguments of [Client.PutBucketCors].
+type PutBucketCorsRequest struct {
+	Rules []CorsRule `json:"rules"`
+}
+
+// PutBucketNotificationsRequest holds the arguments of [Client.PutBucketNotifications].
+type PutBucketNotificationsRequest struct {
+	Rules []NotificationRule `json:"rules"`
+}
+
+// PutBucketReplicationRequest holds the arguments of [Client.PutBucketReplication].
+type PutBucketReplicationRequest struct {
+	Rules []ReplicationRule `json:"rules"`
+}
+
+// SyncBucketReplicationRequest holds the arguments of [Client.SyncBucketReplication].
+type SyncBucketReplicationRequest struct {
+	// Id of the rule
+	ID string `json:"id"`
+}
+
+// CreateTargetRequest holds the arguments of [Client.CreateTarget].
+type CreateTargetRequest struct {
+	Name string `json:"name"`
+	Kind string `json:"kind"`
+	URL string `json:"url"`
+	Region *string `json:"region,omitempty"`
+	AccessKey *string `json:"access_key,omitempty"`
+	// Secret key, or what web hook calls are signed with. Write only; leave out to keep it
+	Secret *string `json:"secret,omitempty"`
+	Ca *string `json:"ca,omitempty"`
+}
+
+// PutTargetRequest holds the arguments of [Client.PutTarget].
+type PutTargetRequest struct {
+	Kind string `json:"kind"`
+	URL string `json:"url"`
+	Region *string `json:"region,omitempty"`
+	AccessKey *string `json:"access_key,omitempty"`
+	// Secret key, or what web hook calls are signed with. Write only; leave out to keep it
+	Secret *string `json:"secret,omitempty"`
+	Ca *string `json:"ca,omitempty"`
+}
+
+// PutObjectTagsRequest holds the arguments of [Client.PutObjectTags].
+type PutObjectTagsRequest struct {
+	Key string `json:"-"`
+	Tags map[string]string `json:"tags"`
+}
+
 // ListObjectVersionsRequest holds the arguments of [Client.ListObjectVersions].
 type ListObjectVersionsRequest struct {
 	Key string `json:"-"`
@@ -335,15 +584,15 @@ type ListObjectVersionsRequest struct {
 
 // ChangeObjectVersionRequest holds the arguments of [Client.ChangeObjectVersion].
 type ChangeObjectVersionRequest struct {
-	Key    string `json:"key"`
-	ID     string `json:"id"`
+	Key string `json:"key"`
+	ID string `json:"id"`
 	Action string `json:"action"`
 }
 
 // ListDeletedObjectsRequest holds the arguments of [Client.ListDeletedObjects].
 type ListDeletedObjectsRequest struct {
 	Prefix *string `json:"-"`
-	After  *string `json:"-"`
+	After *string `json:"-"`
 }
 
 // UndeleteObjectRequest holds the arguments of [Client.UndeleteObject].
@@ -356,7 +605,7 @@ type UndeleteObjectRequest struct {
 // ListObjectsRequest holds the arguments of [Client.ListObjects].
 type ListObjectsRequest struct {
 	Prefix *string `json:"-"`
-	After  *string `json:"-"`
+	After *string `json:"-"`
 }
 
 // GetObjectDetailsRequest holds the arguments of [Client.GetObjectDetails].
@@ -366,34 +615,56 @@ type GetObjectDetailsRequest struct {
 
 // PutObjectRequest holds the arguments of [Client.PutObject].
 type PutObjectRequest struct {
-	Key       string `json:"-"`
-	Overwrite *bool  `json:"-"`
+	Key string `json:"-"`
+	Overwrite *bool `json:"-"`
 }
 
 // GetObjectRequest holds the arguments of [Client.GetObject].
 type GetObjectRequest struct {
-	Key     string  `json:"-"`
+	Key string `json:"-"`
 	Version *string `json:"-"`
 }
 
 // DeleteObjectsRequest holds the arguments of [Client.DeleteObjects].
 type DeleteObjectsRequest struct {
-	Keys   []string `json:"keys,omitempty"`
-	Prefix *string  `json:"prefix,omitempty"`
+	Keys []string `json:"keys,omitempty"`
+	Prefix *string `json:"prefix,omitempty"`
+}
+
+// BeginUploadRequest holds the arguments of [Client.BeginUpload].
+type BeginUploadRequest struct {
+	Key string `json:"key"`
+	ContentType *string `json:"content_type,omitempty"`
+	Overwrite *bool `json:"overwrite,omitempty"`
 }
 
 // AbortUploadRequest holds the arguments of [Client.AbortUpload].
 type AbortUploadRequest struct {
 	Key string `json:"-"`
-	ID  string `json:"-"`
+	ID string `json:"-"`
+}
+
+// UploadPartRequest holds the arguments of [Client.UploadPart].
+type UploadPartRequest struct {
+	Key string `json:"-"`
+	ID string `json:"-"`
+	Part int64 `json:"-"`
+}
+
+// CompleteUploadRequest holds the arguments of [Client.CompleteUpload].
+type CompleteUploadRequest struct {
+	Key string `json:"key"`
+	ID string `json:"id"`
+	Parts []CompleteUploadPart `json:"parts"`
+	Overwrite *bool `json:"overwrite,omitempty"`
 }
 
 // CreateUserRequest holds the arguments of [Client.CreateUser].
 type CreateUserRequest struct {
-	Name     string   `json:"name"`
-	Password *string  `json:"password,omitempty"`
+	Name string `json:"name"`
+	Password *string `json:"password,omitempty"`
 	Policies []string `json:"policies,omitempty"`
-	Groups   []string `json:"groups,omitempty"`
+	Groups []string `json:"groups,omitempty"`
 }
 
 // SetUserStatusRequest holds the arguments of [Client.SetUserStatus].
@@ -413,9 +684,9 @@ type AttachUserPolicyRequest struct {
 
 // CreateKeyRequest holds the arguments of [Client.CreateKey].
 type CreateKeyRequest struct {
-	Description   *string `json:"description,omitempty"`
-	ExpiresInDays *int64  `json:"expires_in_days,omitempty"`
-	Policy        *string `json:"policy,omitempty"`
+	Description *string `json:"description,omitempty"`
+	ExpiresInDays *int64 `json:"expires_in_days,omitempty"`
+	Policy *string `json:"policy,omitempty"`
 }
 
 // SetKeyStatusRequest holds the arguments of [Client.SetKeyStatus].
@@ -453,48 +724,48 @@ type CheckPolicyRequest struct {
 
 // SimulateRequest holds the arguments of [Client.Simulate].
 type SimulateRequest struct {
-	User     string              `json:"user"`
-	Action   string              `json:"action"`
-	Resource string              `json:"resource"`
-	Context  map[string][]string `json:"context,omitempty"`
+	User string `json:"user"`
+	Action string `json:"action"`
+	Resource string `json:"resource"`
+	Context map[string][]string `json:"context,omitempty"`
 }
 
 // CreateIdentityProviderRequest holds the arguments of [Client.CreateIdentityProvider].
 type CreateIdentityProviderRequest struct {
-	DisplayName   string   `json:"display_name"`
-	Enabled       bool     `json:"enabled"`
-	Issuer        string   `json:"issuer"`
-	ClientID      string   `json:"client_id"`
-	Scopes        []string `json:"scopes"`
-	UsernameClaim string   `json:"username_claim"`
+	DisplayName string `json:"display_name"`
+	Enabled bool `json:"enabled"`
+	Issuer string `json:"issuer"`
+	ClientID string `json:"client_id"`
+	Scopes []string `json:"scopes"`
+	UsernameClaim string `json:"username_claim"`
 	// Create an account at the first sign-in
-	CreateUsers bool    `json:"create_users"`
-	ID          *string `json:"id,omitempty"`
+	CreateUsers bool `json:"create_users"`
+	ID *string `json:"id,omitempty"`
 	// Write only; leave out to keep it
-	ClientSecret  *string             `json:"client_secret,omitempty"`
-	GroupsClaim   *string             `json:"groups_claim,omitempty"`
+	ClientSecret *string `json:"client_secret,omitempty"`
+	GroupsClaim *string `json:"groups_claim,omitempty"`
 	GroupMappings map[string][]string `json:"group_mappings,omitempty"`
-	DefaultGroups []string            `json:"default_groups,omitempty"`
+	DefaultGroups []string `json:"default_groups,omitempty"`
 	// Only when changing a provider
 	RemoveClientSecret *bool `json:"remove_client_secret,omitempty"`
 }
 
 // PutIdentityProviderRequest holds the arguments of [Client.PutIdentityProvider].
 type PutIdentityProviderRequest struct {
-	DisplayName   string   `json:"display_name"`
-	Enabled       bool     `json:"enabled"`
-	Issuer        string   `json:"issuer"`
-	ClientID      string   `json:"client_id"`
-	Scopes        []string `json:"scopes"`
-	UsernameClaim string   `json:"username_claim"`
+	DisplayName string `json:"display_name"`
+	Enabled bool `json:"enabled"`
+	Issuer string `json:"issuer"`
+	ClientID string `json:"client_id"`
+	Scopes []string `json:"scopes"`
+	UsernameClaim string `json:"username_claim"`
 	// Create an account at the first sign-in
-	CreateUsers bool    `json:"create_users"`
-	ID          *string `json:"id,omitempty"`
+	CreateUsers bool `json:"create_users"`
+	ID *string `json:"id,omitempty"`
 	// Write only; leave out to keep it
-	ClientSecret  *string             `json:"client_secret,omitempty"`
-	GroupsClaim   *string             `json:"groups_claim,omitempty"`
+	ClientSecret *string `json:"client_secret,omitempty"`
+	GroupsClaim *string `json:"groups_claim,omitempty"`
 	GroupMappings map[string][]string `json:"group_mappings,omitempty"`
-	DefaultGroups []string            `json:"default_groups,omitempty"`
+	DefaultGroups []string `json:"default_groups,omitempty"`
 	// Only when changing a provider
 	RemoveClientSecret *bool `json:"remove_client_secret,omitempty"`
 }
@@ -509,6 +780,11 @@ type DeclareDiskLostRequest struct {
 	DiskID string `json:"disk_id"`
 }
 
+// RebalanceRequest holds the arguments of [Client.Rebalance].
+type RebalanceRequest struct {
+	Running bool `json:"running"`
+}
+
 // StartMFAEnrollment: Begin two-factor enrollment.
 func (c *Client) StartMFAEnrollment(ctx context.Context, req StartMfaEnrollmentRequest) (*StartMfaEnrollmentResult, error) {
 	out := new(StartMfaEnrollmentResult)
@@ -521,9 +797,9 @@ func (c *Client) FinishMFAEnrollment(ctx context.Context, req FinishMfaEnrollmen
 	return out, c.Do(ctx, "POST", "/auth/mfa/enroll/finish", nil, req, out)
 }
 
-// GetSession: Who is signed in.
-func (c *Client) GetSession(ctx context.Context) (*json.RawMessage, error) {
-	out := new(json.RawMessage)
+// GetSession: Who is signed in, and what they may administer.
+func (c *Client) GetSession(ctx context.Context) (*SessionInfo, error) {
+	out := new(SessionInfo)
 	return out, c.Do(ctx, "GET", "/auth/session", nil, nil, out)
 }
 
@@ -600,6 +876,77 @@ func (c *Client) GetBucketLifecycle(ctx context.Context, bucket string) (*GetBuc
 // PutBucketLifecycle: Replace the lifecycle rules; an empty list removes them.
 func (c *Client) PutBucketLifecycle(ctx context.Context, bucket string, req PutBucketLifecycleRequest) error {
 	return c.Do(ctx, "PUT", path("/buckets/%s/lifecycle", bucket), nil, req, nil)
+}
+
+// PutBucketTags: Replace the tags of a bucket.
+func (c *Client) PutBucketTags(ctx context.Context, bucket string, req PutBucketTagsRequest) error {
+	return c.Do(ctx, "PUT", path("/buckets/%s/tags", bucket), nil, req, nil)
+}
+
+// PutBucketCors: Replace the rules for web pages of other origins; an empty list removes them.
+func (c *Client) PutBucketCors(ctx context.Context, bucket string, req PutBucketCorsRequest) error {
+	return c.Do(ctx, "PUT", path("/buckets/%s/cors", bucket), nil, req, nil)
+}
+
+// GetBucketNotifications: Read the notification rules and what waits to be sent.
+func (c *Client) GetBucketNotifications(ctx context.Context, bucket string) (*GetBucketNotificationsResult, error) {
+	out := new(GetBucketNotificationsResult)
+	return out, c.Do(ctx, "GET", path("/buckets/%s/notifications", bucket), nil, nil, out)
+}
+
+// PutBucketNotifications: Replace the notification rules; the field queue is ignored.
+func (c *Client) PutBucketNotifications(ctx context.Context, bucket string, req PutBucketNotificationsRequest) error {
+	return c.Do(ctx, "PUT", path("/buckets/%s/notifications", bucket), nil, req, nil)
+}
+
+// GetBucketReplication: Read the replication rules and what waits to be sent.
+func (c *Client) GetBucketReplication(ctx context.Context, bucket string) (*GetBucketReplicationResult, error) {
+	out := new(GetBucketReplicationResult)
+	return out, c.Do(ctx, "GET", path("/buckets/%s/replication", bucket), nil, nil, out)
+}
+
+// PutBucketReplication: Replace the replication rules; the field queue is ignored.
+func (c *Client) PutBucketReplication(ctx context.Context, bucket string, req PutBucketReplicationRequest) error {
+	return c.Do(ctx, "PUT", path("/buckets/%s/replication", bucket), nil, req, nil)
+}
+
+// SyncBucketReplication: Copy all objects again that the other side does not have.
+func (c *Client) SyncBucketReplication(ctx context.Context, bucket string, req SyncBucketReplicationRequest) error {
+	return c.Do(ctx, "POST", path("/buckets/%s/replication/sync", bucket), nil, req, nil)
+}
+
+// ListTargets: List web hooks and S3 servers.
+func (c *Client) ListTargets(ctx context.Context) (*ListTargetsResult, error) {
+	out := new(ListTargetsResult)
+	return out, c.Do(ctx, "GET", "/admin/targets", nil, nil, out)
+}
+
+// CreateTarget: Add a web hook or an S3 server.
+func (c *Client) CreateTarget(ctx context.Context, req CreateTargetRequest) error {
+	return c.Do(ctx, "POST", "/admin/targets", nil, req, nil)
+}
+
+// PutTarget: Change a target.
+func (c *Client) PutTarget(ctx context.Context, target string, req PutTargetRequest) error {
+	return c.Do(ctx, "PUT", path("/admin/targets/%s", target), nil, req, nil)
+}
+
+// DeleteTarget: Remove a target that no bucket uses.
+func (c *Client) DeleteTarget(ctx context.Context, target string) error {
+	return c.Do(ctx, "DELETE", path("/admin/targets/%s", target), nil, nil, nil)
+}
+
+// TestTarget: Try to reach a target with its credentials.
+func (c *Client) TestTarget(ctx context.Context, target string) (*TestTargetResult, error) {
+	out := new(TestTargetResult)
+	return out, c.Do(ctx, "POST", path("/admin/targets/%s/test", target), nil, nil, out)
+}
+
+// PutObjectTags: Replace the tags of an object.
+func (c *Client) PutObjectTags(ctx context.Context, bucket string, req PutObjectTagsRequest) error {
+	q := query{}
+	q.set("key", req.Key)
+	return c.Do(ctx, "PUT", path("/buckets/%s/object/tags", bucket), q, req, nil)
 }
 
 // ListObjectVersions: Versions of one object, newest first.
@@ -686,12 +1033,34 @@ func (c *Client) ListUploads(ctx context.Context, bucket string) (*json.RawMessa
 	return out, c.Do(ctx, "GET", path("/buckets/%s/uploads", bucket), nil, nil, out)
 }
 
+// BeginUpload: Begin to upload a large object in parts.
+func (c *Client) BeginUpload(ctx context.Context, bucket string, req BeginUploadRequest) (*BeginUploadResult, error) {
+	out := new(BeginUploadResult)
+	return out, c.Do(ctx, "POST", path("/buckets/%s/uploads", bucket), nil, req, out)
+}
+
 // AbortUpload: Abort a multipart upload.
 func (c *Client) AbortUpload(ctx context.Context, bucket string, req AbortUploadRequest) error {
 	q := query{}
 	q.set("key", req.Key)
 	q.set("id", req.ID)
 	return c.Do(ctx, "DELETE", path("/buckets/%s/uploads", bucket), q, nil, nil)
+}
+
+// UploadPart: Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller.
+func (c *Client) UploadPart(ctx context.Context, bucket string, req UploadPartRequest, data io.Reader, size int64) (*UploadPartResult, error) {
+	q := query{}
+	q.set("key", req.Key)
+	q.set("id", req.ID)
+	q.set("part", req.Part)
+	out := new(UploadPartResult)
+	return out, c.upload(ctx, "PUT", path("/buckets/%s/uploads/part", bucket), q, data, size, out)
+}
+
+// CompleteUpload: Make an object of the parts.
+func (c *Client) CompleteUpload(ctx context.Context, bucket string, req CompleteUploadRequest) (*CompleteUploadResult, error) {
+	out := new(CompleteUploadResult)
+	return out, c.Do(ctx, "POST", path("/buckets/%s/uploads/complete", bucket), nil, req, out)
 }
 
 // ListUsers: List users.
@@ -706,8 +1075,8 @@ func (c *Client) CreateUser(ctx context.Context, req CreateUserRequest) error {
 }
 
 // GetUser: Details of a user.
-func (c *Client) GetUser(ctx context.Context, user string) (*User, error) {
-	out := new(User)
+func (c *Client) GetUser(ctx context.Context, user string) (*UserDetail, error) {
+	out := new(UserDetail)
 	return out, c.Do(ctx, "GET", path("/iam/users/%s", user), nil, nil, out)
 }
 
@@ -926,4 +1295,14 @@ func (c *Client) DeclareDiskLost(ctx context.Context, req DeclareDiskLostRequest
 // RemoveNode: Remove a stopped node.
 func (c *Client) RemoveNode(ctx context.Context, node string) error {
 	return c.Do(ctx, "DELETE", path("/cluster/nodes/%s", node), nil, nil, nil)
+}
+
+// CheckDisks: Check all stored data now.
+func (c *Client) CheckDisks(ctx context.Context) error {
+	return c.Do(ctx, "POST", "/cluster/scrub", nil, nil, nil)
+}
+
+// Rebalance: Start or stop moving data to disks and nodes that were added.
+func (c *Client) Rebalance(ctx context.Context, req RebalanceRequest) error {
+	return c.Do(ctx, "POST", "/cluster/rebalance", nil, req, nil)
 }

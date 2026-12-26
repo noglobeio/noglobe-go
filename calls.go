@@ -478,7 +478,7 @@ type SetBucketEncryptionRequest struct {
 
 // SetBucketObjectLockRequest holds the arguments of [Admin.SetBucketObjectLock].
 type SetBucketObjectLockRequest struct {
-	Default SetBucketObjectLockDefault `json:"default"`
+	Default *SetBucketObjectLockDefault `json:"default"`
 }
 
 // SetBucketLifecycleRequest holds the arguments of [Admin.SetBucketLifecycle].

@@ -5,34 +5,9 @@ package noglobe
 import (
 	"context"
 	"encoding/json"
-	"io"
 )
 
 var _ json.RawMessage
-
-// Session is part of an answer or a request of the API.
-type Session struct {
-	// One of ok, mfa_required, mfa_enrollment_required
-	Status    string `json:"status"`
-	User      string `json:"user"`
-	CsrfToken string `json:"csrf_token"`
-}
-
-// SessionInfo is part of an answer or a request of the API.
-type SessionInfo struct {
-	User   string `json:"user"`
-	IsRoot bool   `json:"is_root"`
-	// Actions on users and the deployment, such as iam:CreateUser, that work on at least one resource. Empty until the second factor is done
-	Permissions []string `json:"permissions"`
-	// One of ok, mfa_required, mfa_enrollment_required
-	Status      string `json:"status"`
-	MFAEnrolled bool   `json:"mfa_enrolled"`
-	HasPassword bool   `json:"has_password"`
-	CsrfToken   string `json:"csrf_token"`
-	// Unix seconds
-	ExpiresAtUnix   int64 `json:"expires_at_unix"`
-	IdleTimeoutSecs int64 `json:"idle_timeout_secs"`
-}
 
 // AccessKey is part of an answer or a request of the API.
 type AccessKey struct {
@@ -347,19 +322,6 @@ type ClusterRebalance struct {
 	Waiting *string `json:"waiting,omitempty"`
 }
 
-// StartMfaEnrollmentResult is part of an answer or a request of the API.
-type StartMfaEnrollmentResult struct {
-	Secret          string `json:"secret"`
-	OtpauthURI      string `json:"otpauth_uri"`
-	EnrollmentToken string `json:"enrollment_token"`
-}
-
-// FinishMfaEnrollmentResult is part of an answer or a request of the API.
-type FinishMfaEnrollmentResult struct {
-	Status        string   `json:"status"`
-	RecoveryCodes []string `json:"recovery_codes"`
-}
-
 // ListBucketsResult is part of an answer or a request of the API.
 type ListBucketsResult struct {
 	Buckets   []Bucket `json:"buckets"`
@@ -445,35 +407,15 @@ type GetSharingResultPublic struct {
 	At int64 `json:"at"`
 }
 
-// SetPublicResult is part of an answer or a request of the API.
-type SetPublicResult struct {
+// SetPublicAccessResult is part of an answer or a request of the API.
+type SetPublicAccessResult struct {
 	Address string `json:"address"`
 }
 
-// PutObjectResult is part of an answer or a request of the API.
-type PutObjectResult struct {
-	ETag string `json:"etag"`
-}
-
-// BeginUploadResult is part of an answer or a request of the API.
-type BeginUploadResult struct {
-	ID string `json:"id"`
-}
-
-// UploadPartResult is part of an answer or a request of the API.
-type UploadPartResult struct {
-	ETag string `json:"etag"`
-}
-
-// CompleteUploadPart is part of an answer or a request of the API.
-type CompleteUploadPart struct {
-	Part int64  `json:"part"`
-	ETag string `json:"etag"`
-}
-
-// CompleteUploadResult is part of an answer or a request of the API.
-type CompleteUploadResult struct {
-	ETag string `json:"etag"`
+// DeleteObjectsResult is part of an answer or a request of the API.
+type DeleteObjectsResult struct {
+	Deleted int64 `json:"deleted"`
+	More    bool  `json:"more"`
 }
 
 // ListUsersResult is part of an answer or a request of the API.
@@ -481,8 +423,8 @@ type ListUsersResult struct {
 	Users []User `json:"users"`
 }
 
-// ListUserKeysResult is part of an answer or a request of the API.
-type ListUserKeysResult struct {
+// ListUserAccessKeysResult is part of an answer or a request of the API.
+type ListUserAccessKeysResult struct {
 	AccessKeys []AccessKey `json:"access_keys"`
 }
 
@@ -491,43 +433,26 @@ type ListGroupsResult struct {
 	Groups []Group `json:"groups"`
 }
 
-// CheckPolicyResult is part of an answer or a request of the API.
-type CheckPolicyResult struct {
+// ValidatePolicyResult is part of an answer or a request of the API.
+type ValidatePolicyResult struct {
 	Valid   bool    `json:"valid"`
 	Path    *string `json:"path,omitempty"`
 	Message *string `json:"message,omitempty"`
 }
 
-// SimulateResult is part of an answer or a request of the API.
-type SimulateResult struct {
+// SimulatePolicyResult is part of an answer or a request of the API.
+type SimulatePolicyResult struct {
 	Allowed bool              `json:"allowed"`
 	Reason  string            `json:"reason"`
 	Matched []json.RawMessage `json:"matched"`
 }
 
-// ListAllKeysResult is part of an answer or a request of the API.
-type ListAllKeysResult struct {
+// ListAccessKeysResult is part of an answer or a request of the API.
+type ListAccessKeysResult struct {
 	Keys []AccessKey `json:"keys"`
 }
 
-// StartMfaEnrollmentRequest holds the arguments of [Client.StartMFAEnrollment].
-type StartMfaEnrollmentRequest struct {
-	CurrentPassword *string `json:"current_password,omitempty"`
-}
-
-// FinishMfaEnrollmentRequest holds the arguments of [Client.FinishMFAEnrollment].
-type FinishMfaEnrollmentRequest struct {
-	EnrollmentToken string `json:"enrollment_token"`
-	Code            string `json:"code"`
-}
-
-// ChangePasswordRequest holds the arguments of [Client.ChangePassword].
-type ChangePasswordRequest struct {
-	CurrentPassword string `json:"current_password"`
-	NewPassword     string `json:"new_password"`
-}
-
-// CreateBucketRequest holds the arguments of [Client.CreateBucket].
+// CreateBucketRequest holds the arguments of [Admin.CreateBucket].
 type CreateBucketRequest struct {
 	Name       string `json:"name"`
 	Versioning *bool  `json:"versioning,omitempty"`
@@ -535,59 +460,59 @@ type CreateBucketRequest struct {
 	Encryption *bool  `json:"encryption,omitempty"`
 }
 
-// PutBucketPolicyRequest holds the arguments of [Client.PutBucketPolicy].
-type PutBucketPolicyRequest struct {
+// SetBucketPolicyRequest holds the arguments of [Admin.SetBucketPolicy].
+type SetBucketPolicyRequest struct {
 	// The JSON policy document as a string
 	Document string `json:"document"`
 }
 
-// SetBucketVersioningRequest holds the arguments of [Client.SetBucketVersioning].
+// SetBucketVersioningRequest holds the arguments of [Admin.SetBucketVersioning].
 type SetBucketVersioningRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetBucketEncryptionRequest holds the arguments of [Client.SetBucketEncryption].
+// SetBucketEncryptionRequest holds the arguments of [Admin.SetBucketEncryption].
 type SetBucketEncryptionRequest struct {
 	Enabled bool `json:"enabled"`
 }
 
-// SetBucketObjectLockRequest holds the arguments of [Client.SetBucketObjectLock].
+// SetBucketObjectLockRequest holds the arguments of [Admin.SetBucketObjectLock].
 type SetBucketObjectLockRequest struct {
 	Default SetBucketObjectLockDefault `json:"default"`
 }
 
-// PutBucketLifecycleRequest holds the arguments of [Client.PutBucketLifecycle].
-type PutBucketLifecycleRequest struct {
+// SetBucketLifecycleRequest holds the arguments of [Admin.SetBucketLifecycle].
+type SetBucketLifecycleRequest struct {
 	Rules []LifecycleRule `json:"rules"`
 }
 
-// PutBucketTagsRequest holds the arguments of [Client.PutBucketTags].
-type PutBucketTagsRequest struct {
+// SetBucketTagsRequest holds the arguments of [Admin.SetBucketTags].
+type SetBucketTagsRequest struct {
 	Tags map[string]string `json:"tags"`
 }
 
-// PutBucketCorsRequest holds the arguments of [Client.PutBucketCors].
-type PutBucketCorsRequest struct {
+// SetBucketCorsRequest holds the arguments of [Admin.SetBucketCors].
+type SetBucketCorsRequest struct {
 	Rules []CorsRule `json:"rules"`
 }
 
-// PutBucketNotificationsRequest holds the arguments of [Client.PutBucketNotifications].
-type PutBucketNotificationsRequest struct {
+// SetBucketNotificationsRequest holds the arguments of [Admin.SetBucketNotifications].
+type SetBucketNotificationsRequest struct {
 	Rules []NotificationRule `json:"rules"`
 }
 
-// PutBucketReplicationRequest holds the arguments of [Client.PutBucketReplication].
-type PutBucketReplicationRequest struct {
+// SetBucketReplicationRequest holds the arguments of [Admin.SetBucketReplication].
+type SetBucketReplicationRequest struct {
 	Rules []ReplicationRule `json:"rules"`
 }
 
-// SyncBucketReplicationRequest holds the arguments of [Client.SyncBucketReplication].
+// SyncBucketReplicationRequest holds the arguments of [Admin.SyncBucketReplication].
 type SyncBucketReplicationRequest struct {
 	// Id of the rule
 	ID string `json:"id"`
 }
 
-// CreateTargetRequest holds the arguments of [Client.CreateTarget].
+// CreateTargetRequest holds the arguments of [Admin.CreateTarget].
 type CreateTargetRequest struct {
 	Name      string  `json:"name"`
 	Kind      string  `json:"kind"`
@@ -599,8 +524,8 @@ type CreateTargetRequest struct {
 	Ca     *string `json:"ca,omitempty"`
 }
 
-// PutTargetRequest holds the arguments of [Client.PutTarget].
-type PutTargetRequest struct {
+// UpdateTargetRequest holds the arguments of [Admin.UpdateTarget].
+type UpdateTargetRequest struct {
 	Kind      string  `json:"kind"`
 	URL       string  `json:"url"`
 	Region    *string `json:"region,omitempty"`
@@ -610,119 +535,75 @@ type PutTargetRequest struct {
 	Ca     *string `json:"ca,omitempty"`
 }
 
-// PutObjectTagsRequest holds the arguments of [Client.PutObjectTags].
-type PutObjectTagsRequest struct {
+// SetObjectTagsRequest holds the arguments of [Admin.SetObjectTags].
+type SetObjectTagsRequest struct {
 	Key  string            `json:"-"`
 	Tags map[string]string `json:"tags"`
 }
 
-// ListObjectVersionsRequest holds the arguments of [Client.ListObjectVersions].
+// ListObjectVersionsRequest holds the arguments of [Admin.ListObjectVersions].
 type ListObjectVersionsRequest struct {
 	Key string `json:"-"`
 }
 
-// ChangeObjectVersionRequest holds the arguments of [Client.ChangeObjectVersion].
+// ChangeObjectVersionRequest holds the arguments of [Admin.ChangeObjectVersion].
 type ChangeObjectVersionRequest struct {
 	Key    string `json:"key"`
 	ID     string `json:"id"`
 	Action string `json:"action"`
 }
 
-// ListDeletedObjectsRequest holds the arguments of [Client.ListDeletedObjects].
+// ListDeletedObjectsRequest holds the arguments of [Admin.ListDeletedObjects].
 type ListDeletedObjectsRequest struct {
 	Prefix *string `json:"-"`
 	After  *string `json:"-"`
 }
 
-// UndeleteObjectRequest holds the arguments of [Client.UndeleteObject].
-type UndeleteObjectRequest struct {
+// RestoreDeletedObjectRequest holds the arguments of [Admin.RestoreDeletedObject].
+type RestoreDeletedObjectRequest struct {
 	Key string `json:"key"`
 	// Id of the delete marker
 	ID string `json:"id"`
 }
 
-// ListObjectsRequest holds the arguments of [Client.ListObjects].
-type ListObjectsRequest struct {
-	Prefix *string `json:"-"`
-	After  *string `json:"-"`
-}
-
-// GetSharingRequest holds the arguments of [Client.GetSharing].
+// GetSharingRequest holds the arguments of [Admin.GetSharing].
 type GetSharingRequest struct {
 	Key *string `json:"-"`
 }
 
-// SetPublicRequest holds the arguments of [Client.SetPublic].
-type SetPublicRequest struct {
+// SetPublicAccessRequest holds the arguments of [Admin.SetPublicAccess].
+type SetPublicAccessRequest struct {
 	// Object key, folder with a / at the end, or empty for the bucket
 	Path   string `json:"path"`
 	Public bool   `json:"public"`
 }
 
-// CreateLinkRequest holds the arguments of [Client.CreateLink].
-type CreateLinkRequest struct {
+// CreateShareLinkRequest holds the arguments of [Admin.CreateShareLink].
+type CreateShareLinkRequest struct {
 	Key      string `json:"key"`
 	Seconds  int64  `json:"seconds"`
 	Download bool   `json:"download"`
 }
 
-// EndLinkRequest holds the arguments of [Client.EndLink].
-type EndLinkRequest struct {
+// DeleteShareLinkRequest holds the arguments of [Admin.DeleteShareLink].
+type DeleteShareLinkRequest struct {
 	ID string `json:"-"`
 }
 
-// GetObjectDetailsRequest holds the arguments of [Client.GetObjectDetails].
-type GetObjectDetailsRequest struct {
-	Key string `json:"-"`
-}
-
-// PutObjectRequest holds the arguments of [Client.PutObject].
-type PutObjectRequest struct {
-	Key       string `json:"-"`
-	Overwrite *bool  `json:"-"`
-}
-
-// GetObjectRequest holds the arguments of [Client.GetObject].
-type GetObjectRequest struct {
-	Key     string  `json:"-"`
-	Version *string `json:"-"`
-}
-
-// DeleteObjectsRequest holds the arguments of [Client.DeleteObjects].
+// DeleteObjectsRequest holds the arguments of [Admin.DeleteObjects].
 type DeleteObjectsRequest struct {
-	Keys   []string `json:"keys,omitempty"`
-	Prefix *string  `json:"prefix,omitempty"`
+	Keys []string `json:"keys,omitempty"`
+	// Folder, ending in /
+	Prefix *string `json:"prefix,omitempty"`
 }
 
-// BeginUploadRequest holds the arguments of [Client.BeginUpload].
-type BeginUploadRequest struct {
-	Key         string  `json:"key"`
-	ContentType *string `json:"content_type,omitempty"`
-	Overwrite   *bool   `json:"overwrite,omitempty"`
-}
-
-// AbortUploadRequest holds the arguments of [Client.AbortUpload].
+// AbortUploadRequest holds the arguments of [Admin.AbortUpload].
 type AbortUploadRequest struct {
 	Key string `json:"-"`
 	ID  string `json:"-"`
 }
 
-// UploadPartRequest holds the arguments of [Client.UploadPart].
-type UploadPartRequest struct {
-	Key  string `json:"-"`
-	ID   string `json:"-"`
-	Part int64  `json:"-"`
-}
-
-// CompleteUploadRequest holds the arguments of [Client.CompleteUpload].
-type CompleteUploadRequest struct {
-	Key       string               `json:"key"`
-	ID        string               `json:"id"`
-	Parts     []CompleteUploadPart `json:"parts"`
-	Overwrite *bool                `json:"overwrite,omitempty"`
-}
-
-// CreateUserRequest holds the arguments of [Client.CreateUser].
+// CreateUserRequest holds the arguments of [Admin.CreateUser].
 type CreateUserRequest struct {
 	Name     string   `json:"name"`
 	Password *string  `json:"password,omitempty"`
@@ -730,70 +611,70 @@ type CreateUserRequest struct {
 	Groups   []string `json:"groups,omitempty"`
 }
 
-// SetUserStatusRequest holds the arguments of [Client.SetUserStatus].
+// SetUserStatusRequest holds the arguments of [Admin.SetUserStatus].
 type SetUserStatusRequest struct {
 	Status string `json:"status"`
 }
 
-// SetUserPasswordRequest holds the arguments of [Client.SetUserPassword].
+// SetUserPasswordRequest holds the arguments of [Admin.SetUserPassword].
 type SetUserPasswordRequest struct {
 	Password string `json:"password"`
 }
 
-// AttachUserPolicyRequest holds the arguments of [Client.AttachUserPolicy].
+// AttachUserPolicyRequest holds the arguments of [Admin.AttachUserPolicy].
 type AttachUserPolicyRequest struct {
 	Policy string `json:"policy"`
 }
 
-// CreateKeyRequest holds the arguments of [Client.CreateKey].
-type CreateKeyRequest struct {
+// CreateAccessKeyRequest holds the arguments of [Admin.CreateAccessKey].
+type CreateAccessKeyRequest struct {
 	Description   *string `json:"description,omitempty"`
 	ExpiresInDays *int64  `json:"expires_in_days,omitempty"`
 	Policy        *string `json:"policy,omitempty"`
 }
 
-// SetKeyStatusRequest holds the arguments of [Client.SetKeyStatus].
-type SetKeyStatusRequest struct {
+// SetAccessKeyStatusRequest holds the arguments of [Admin.SetAccessKeyStatus].
+type SetAccessKeyStatusRequest struct {
 	Status string `json:"status"`
 }
 
-// CreateGroupRequest holds the arguments of [Client.CreateGroup].
+// CreateGroupRequest holds the arguments of [Admin.CreateGroup].
 type CreateGroupRequest struct {
 	Name string `json:"name"`
 }
 
-// AddGroupMemberRequest holds the arguments of [Client.AddGroupMember].
+// AddGroupMemberRequest holds the arguments of [Admin.AddGroupMember].
 type AddGroupMemberRequest struct {
 	User string `json:"user"`
 }
 
-// AttachGroupPolicyRequest holds the arguments of [Client.AttachGroupPolicy].
+// AttachGroupPolicyRequest holds the arguments of [Admin.AttachGroupPolicy].
 type AttachGroupPolicyRequest struct {
 	Policy string `json:"policy"`
 }
 
-// PutPolicyRequest holds the arguments of [Client.PutPolicy].
-type PutPolicyRequest struct {
+// SetPolicyRequest holds the arguments of [Admin.SetPolicy].
+type SetPolicyRequest struct {
 	Name string `json:"name"`
 	// The JSON policy document as a string
 	Document string `json:"document"`
 }
 
-// CheckPolicyRequest holds the arguments of [Client.CheckPolicy].
-type CheckPolicyRequest struct {
+// ValidatePolicyRequest holds the arguments of [Admin.ValidatePolicy].
+type ValidatePolicyRequest struct {
 	// The JSON policy document as a string
 	Document string `json:"document"`
 }
 
-// SimulateRequest holds the arguments of [Client.Simulate].
-type SimulateRequest struct {
+// SimulatePolicyRequest holds the arguments of [Admin.SimulatePolicy].
+type SimulatePolicyRequest struct {
 	User     string              `json:"user"`
 	Action   string              `json:"action"`
 	Resource string              `json:"resource"`
 	Context  map[string][]string `json:"context,omitempty"`
 }
 
-// CreateIdentityProviderRequest holds the arguments of [Client.CreateIdentityProvider].
+// CreateIdentityProviderRequest holds the arguments of [Admin.CreateIdentityProvider].
 type CreateIdentityProviderRequest struct {
 	DisplayName   string   `json:"display_name"`
 	Enabled       bool     `json:"enabled"`
@@ -813,8 +694,8 @@ type CreateIdentityProviderRequest struct {
 	RemoveClientSecret *bool `json:"remove_client_secret,omitempty"`
 }
 
-// PutIdentityProviderRequest holds the arguments of [Client.PutIdentityProvider].
-type PutIdentityProviderRequest struct {
+// UpdateIdentityProviderRequest holds the arguments of [Admin.UpdateIdentityProvider].
+type UpdateIdentityProviderRequest struct {
 	DisplayName   string   `json:"display_name"`
 	Enabled       bool     `json:"enabled"`
 	Issuer        string   `json:"issuer"`
@@ -833,200 +714,171 @@ type PutIdentityProviderRequest struct {
 	RemoveClientSecret *bool `json:"remove_client_secret,omitempty"`
 }
 
-// TestIdentityProviderRequest holds the arguments of [Client.TestIdentityProvider].
+// TestIdentityProviderRequest holds the arguments of [Admin.TestIdentityProvider].
 type TestIdentityProviderRequest struct {
 	Issuer string `json:"issuer"`
 }
 
-// DeclareDiskLostRequest holds the arguments of [Client.DeclareDiskLost].
+// DeclareDiskLostRequest holds the arguments of [Admin.DeclareDiskLost].
 type DeclareDiskLostRequest struct {
 	DiskID string `json:"disk_id"`
 }
 
-// RebalanceRequest holds the arguments of [Client.Rebalance].
-type RebalanceRequest struct {
+// SetRebalancingRequest holds the arguments of [Admin.SetRebalancing].
+type SetRebalancingRequest struct {
 	Running bool `json:"running"`
 }
 
-// StartMFAEnrollment: Begin two-factor enrollment.
-func (c *Client) StartMFAEnrollment(ctx context.Context, req StartMfaEnrollmentRequest) (*StartMfaEnrollmentResult, error) {
-	out := new(StartMfaEnrollmentResult)
-	return out, c.Do(ctx, "POST", "/auth/mfa/enroll/start", nil, req, out)
-}
-
-// FinishMFAEnrollment: Confirm two-factor enrollment.
-func (c *Client) FinishMFAEnrollment(ctx context.Context, req FinishMfaEnrollmentRequest) (*FinishMfaEnrollmentResult, error) {
-	out := new(FinishMfaEnrollmentResult)
-	return out, c.Do(ctx, "POST", "/auth/mfa/enroll/finish", nil, req, out)
-}
-
-// GetSession: Who is signed in, and what they may administer.
-func (c *Client) GetSession(ctx context.Context) (*SessionInfo, error) {
-	out := new(SessionInfo)
-	return out, c.Do(ctx, "GET", "/auth/session", nil, nil, out)
-}
-
-// ChangePassword: Change your password.
-func (c *Client) ChangePassword(ctx context.Context, req ChangePasswordRequest) error {
-	return c.Do(ctx, "POST", "/auth/password", nil, req, nil)
-}
-
-// ListSignInProviders: Providers offered on the sign-in page.
-func (c *Client) ListSignInProviders(ctx context.Context) (*json.RawMessage, error) {
-	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/auth/providers", nil, nil, out)
-}
-
 // ListBuckets: List buckets.
-func (c *Client) ListBuckets(ctx context.Context) (*ListBucketsResult, error) {
+func (a *Admin) ListBuckets(ctx context.Context) (*ListBucketsResult, error) {
 	out := new(ListBucketsResult)
-	return out, c.Do(ctx, "GET", "/buckets", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/buckets", nil, nil, out)
 }
 
 // CreateBucket: Create a bucket.
-func (c *Client) CreateBucket(ctx context.Context, req CreateBucketRequest) error {
-	return c.Do(ctx, "POST", "/buckets", nil, req, nil)
+func (a *Admin) CreateBucket(ctx context.Context, req CreateBucketRequest) error {
+	return a.Do(ctx, "POST", "/buckets", nil, req, nil)
 }
 
 // GetBucket: Details of a bucket.
-func (c *Client) GetBucket(ctx context.Context, bucket string) (*json.RawMessage, error) {
+func (a *Admin) GetBucket(ctx context.Context, bucket string) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/buckets/%s", bucket), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s", bucket), nil, nil, out)
 }
 
 // DeleteBucket: Delete an empty bucket.
-func (c *Client) DeleteBucket(ctx context.Context, bucket string) error {
-	return c.Do(ctx, "DELETE", path("/buckets/%s", bucket), nil, nil, nil)
+func (a *Admin) DeleteBucket(ctx context.Context, bucket string) error {
+	return a.Do(ctx, "DELETE", path("/buckets/%s", bucket), nil, nil, nil)
 }
 
 // GetBucketPolicy: Read the bucket policy.
-func (c *Client) GetBucketPolicy(ctx context.Context, bucket string) (*GetBucketPolicyResult, error) {
+func (a *Admin) GetBucketPolicy(ctx context.Context, bucket string) (*GetBucketPolicyResult, error) {
 	out := new(GetBucketPolicyResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/policy", bucket), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/policy", bucket), nil, nil, out)
 }
 
-// PutBucketPolicy: Replace the bucket policy.
-func (c *Client) PutBucketPolicy(ctx context.Context, bucket string, req PutBucketPolicyRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/policy", bucket), nil, req, nil)
+// SetBucketPolicy: Replace the bucket policy.
+func (a *Admin) SetBucketPolicy(ctx context.Context, bucket string, req SetBucketPolicyRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/policy", bucket), nil, req, nil)
 }
 
 // DeleteBucketPolicy: Remove the bucket policy.
-func (c *Client) DeleteBucketPolicy(ctx context.Context, bucket string) error {
-	return c.Do(ctx, "DELETE", path("/buckets/%s/policy", bucket), nil, nil, nil)
+func (a *Admin) DeleteBucketPolicy(ctx context.Context, bucket string) error {
+	return a.Do(ctx, "DELETE", path("/buckets/%s/policy", bucket), nil, nil, nil)
 }
 
 // SetBucketVersioning: Turn versioning on or suspend it.
-func (c *Client) SetBucketVersioning(ctx context.Context, bucket string, req SetBucketVersioningRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/versioning", bucket), nil, req, nil)
+func (a *Admin) SetBucketVersioning(ctx context.Context, bucket string, req SetBucketVersioningRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/versioning", bucket), nil, req, nil)
 }
 
 // SetBucketEncryption: Encrypt new objects on disk.
-func (c *Client) SetBucketEncryption(ctx context.Context, bucket string, req SetBucketEncryptionRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/encryption", bucket), nil, req, nil)
+func (a *Admin) SetBucketEncryption(ctx context.Context, bucket string, req SetBucketEncryptionRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/encryption", bucket), nil, req, nil)
 }
 
 // SetBucketObjectLock: Turn object lock on, or change the default retention.
-func (c *Client) SetBucketObjectLock(ctx context.Context, bucket string, req SetBucketObjectLockRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/object-lock", bucket), nil, req, nil)
+func (a *Admin) SetBucketObjectLock(ctx context.Context, bucket string, req SetBucketObjectLockRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/object-lock", bucket), nil, req, nil)
 }
 
 // GetBucketLifecycle: Read the lifecycle rules.
-func (c *Client) GetBucketLifecycle(ctx context.Context, bucket string) (*GetBucketLifecycleResult, error) {
+func (a *Admin) GetBucketLifecycle(ctx context.Context, bucket string) (*GetBucketLifecycleResult, error) {
 	out := new(GetBucketLifecycleResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/lifecycle", bucket), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/lifecycle", bucket), nil, nil, out)
 }
 
-// PutBucketLifecycle: Replace the lifecycle rules; an empty list removes them.
-func (c *Client) PutBucketLifecycle(ctx context.Context, bucket string, req PutBucketLifecycleRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/lifecycle", bucket), nil, req, nil)
+// SetBucketLifecycle: Replace the lifecycle rules; an empty list removes them.
+func (a *Admin) SetBucketLifecycle(ctx context.Context, bucket string, req SetBucketLifecycleRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/lifecycle", bucket), nil, req, nil)
 }
 
-// PutBucketTags: Replace the tags of a bucket.
-func (c *Client) PutBucketTags(ctx context.Context, bucket string, req PutBucketTagsRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/tags", bucket), nil, req, nil)
+// SetBucketTags: Replace the tags of a bucket.
+func (a *Admin) SetBucketTags(ctx context.Context, bucket string, req SetBucketTagsRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/tags", bucket), nil, req, nil)
 }
 
-// PutBucketCors: Replace the rules for web pages of other origins; an empty list removes them.
-func (c *Client) PutBucketCors(ctx context.Context, bucket string, req PutBucketCorsRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/cors", bucket), nil, req, nil)
+// SetBucketCors: Replace the rules for web pages of other origins; an empty list removes them.
+func (a *Admin) SetBucketCors(ctx context.Context, bucket string, req SetBucketCorsRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/cors", bucket), nil, req, nil)
 }
 
 // GetBucketNotifications: Read the notification rules and what waits to be sent.
-func (c *Client) GetBucketNotifications(ctx context.Context, bucket string) (*GetBucketNotificationsResult, error) {
+func (a *Admin) GetBucketNotifications(ctx context.Context, bucket string) (*GetBucketNotificationsResult, error) {
 	out := new(GetBucketNotificationsResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/notifications", bucket), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/notifications", bucket), nil, nil, out)
 }
 
-// PutBucketNotifications: Replace the notification rules; the field queue is ignored.
-func (c *Client) PutBucketNotifications(ctx context.Context, bucket string, req PutBucketNotificationsRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/notifications", bucket), nil, req, nil)
+// SetBucketNotifications: Replace the notification rules; the field queue is ignored.
+func (a *Admin) SetBucketNotifications(ctx context.Context, bucket string, req SetBucketNotificationsRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/notifications", bucket), nil, req, nil)
 }
 
 // GetBucketReplication: Read the replication rules and what waits to be sent.
-func (c *Client) GetBucketReplication(ctx context.Context, bucket string) (*GetBucketReplicationResult, error) {
+func (a *Admin) GetBucketReplication(ctx context.Context, bucket string) (*GetBucketReplicationResult, error) {
 	out := new(GetBucketReplicationResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/replication", bucket), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/replication", bucket), nil, nil, out)
 }
 
-// PutBucketReplication: Replace the replication rules; the field queue is ignored.
-func (c *Client) PutBucketReplication(ctx context.Context, bucket string, req PutBucketReplicationRequest) error {
-	return c.Do(ctx, "PUT", path("/buckets/%s/replication", bucket), nil, req, nil)
+// SetBucketReplication: Replace the replication rules; the field queue is ignored.
+func (a *Admin) SetBucketReplication(ctx context.Context, bucket string, req SetBucketReplicationRequest) error {
+	return a.Do(ctx, "PUT", path("/buckets/%s/replication", bucket), nil, req, nil)
 }
 
 // SyncBucketReplication: Copy all objects again that the other side does not have.
-func (c *Client) SyncBucketReplication(ctx context.Context, bucket string, req SyncBucketReplicationRequest) error {
-	return c.Do(ctx, "POST", path("/buckets/%s/replication/sync", bucket), nil, req, nil)
+func (a *Admin) SyncBucketReplication(ctx context.Context, bucket string, req SyncBucketReplicationRequest) error {
+	return a.Do(ctx, "POST", path("/buckets/%s/replication/sync", bucket), nil, req, nil)
 }
 
 // ListTargets: List web hooks and S3 servers.
-func (c *Client) ListTargets(ctx context.Context) (*ListTargetsResult, error) {
+func (a *Admin) ListTargets(ctx context.Context) (*ListTargetsResult, error) {
 	out := new(ListTargetsResult)
-	return out, c.Do(ctx, "GET", "/admin/targets", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/admin/targets", nil, nil, out)
 }
 
 // CreateTarget: Add a web hook or an S3 server.
-func (c *Client) CreateTarget(ctx context.Context, req CreateTargetRequest) error {
-	return c.Do(ctx, "POST", "/admin/targets", nil, req, nil)
+func (a *Admin) CreateTarget(ctx context.Context, req CreateTargetRequest) error {
+	return a.Do(ctx, "POST", "/admin/targets", nil, req, nil)
 }
 
-// PutTarget: Change a target.
-func (c *Client) PutTarget(ctx context.Context, target string, req PutTargetRequest) error {
-	return c.Do(ctx, "PUT", path("/admin/targets/%s", target), nil, req, nil)
+// UpdateTarget: Change a target.
+func (a *Admin) UpdateTarget(ctx context.Context, target string, req UpdateTargetRequest) error {
+	return a.Do(ctx, "PUT", path("/admin/targets/%s", target), nil, req, nil)
 }
 
 // DeleteTarget: Remove a target that no bucket uses.
-func (c *Client) DeleteTarget(ctx context.Context, target string) error {
-	return c.Do(ctx, "DELETE", path("/admin/targets/%s", target), nil, nil, nil)
+func (a *Admin) DeleteTarget(ctx context.Context, target string) error {
+	return a.Do(ctx, "DELETE", path("/admin/targets/%s", target), nil, nil, nil)
 }
 
 // TestTarget: Try to reach a target with its credentials.
-func (c *Client) TestTarget(ctx context.Context, target string) (*TestTargetResult, error) {
+func (a *Admin) TestTarget(ctx context.Context, target string) (*TestTargetResult, error) {
 	out := new(TestTargetResult)
-	return out, c.Do(ctx, "POST", path("/admin/targets/%s/test", target), nil, nil, out)
+	return out, a.Do(ctx, "POST", path("/admin/targets/%s/test", target), nil, nil, out)
 }
 
-// PutObjectTags: Replace the tags of an object.
-func (c *Client) PutObjectTags(ctx context.Context, bucket string, req PutObjectTagsRequest) error {
+// SetObjectTags: Replace the tags of an object.
+func (a *Admin) SetObjectTags(ctx context.Context, bucket string, req SetObjectTagsRequest) error {
 	q := query{}
 	q.set("key", req.Key)
-	return c.Do(ctx, "PUT", path("/buckets/%s/object/tags", bucket), q, req, nil)
+	return a.Do(ctx, "PUT", path("/buckets/%s/object/tags", bucket), q, req, nil)
 }
 
 // ListObjectVersions: Versions of one object, newest first.
-func (c *Client) ListObjectVersions(ctx context.Context, bucket string, req ListObjectVersionsRequest) (*ListObjectVersionsResult, error) {
+func (a *Admin) ListObjectVersions(ctx context.Context, bucket string, req ListObjectVersionsRequest) (*ListObjectVersionsResult, error) {
 	q := query{}
 	q.set("key", req.Key)
 	out := new(ListObjectVersionsResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/versions", bucket), q, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/versions", bucket), q, nil, out)
 }
 
 // ChangeObjectVersion: Make a version the current one, or delete it for good.
-func (c *Client) ChangeObjectVersion(ctx context.Context, bucket string, req ChangeObjectVersionRequest) error {
-	return c.Do(ctx, "POST", path("/buckets/%s/versions", bucket), nil, req, nil)
+func (a *Admin) ChangeObjectVersion(ctx context.Context, bucket string, req ChangeObjectVersionRequest) error {
+	return a.Do(ctx, "POST", path("/buckets/%s/versions", bucket), nil, req, nil)
 }
 
 // ListDeletedObjects: Objects hidden by a delete marker.
-func (c *Client) ListDeletedObjects(ctx context.Context, bucket string, req ListDeletedObjectsRequest) (*ListDeletedObjectsResult, error) {
+func (a *Admin) ListDeletedObjects(ctx context.Context, bucket string, req ListDeletedObjectsRequest) (*ListDeletedObjectsResult, error) {
 	q := query{}
 	if req.Prefix != nil {
 		q.set("prefix", *req.Prefix)
@@ -1035,366 +887,303 @@ func (c *Client) ListDeletedObjects(ctx context.Context, bucket string, req List
 		q.set("after", *req.After)
 	}
 	out := new(ListDeletedObjectsResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/deleted", bucket), q, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/deleted", bucket), q, nil, out)
 }
 
-// UndeleteObject: Bring a deleted object back.
-func (c *Client) UndeleteObject(ctx context.Context, bucket string, req UndeleteObjectRequest) error {
-	return c.Do(ctx, "POST", path("/buckets/%s/undelete", bucket), nil, req, nil)
-}
-
-// ListObjects: List one folder level.
-func (c *Client) ListObjects(ctx context.Context, bucket string, req ListObjectsRequest) (*json.RawMessage, error) {
-	q := query{}
-	if req.Prefix != nil {
-		q.set("prefix", *req.Prefix)
-	}
-	if req.After != nil {
-		q.set("after", *req.After)
-	}
-	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/objects", bucket), q, nil, out)
+// RestoreDeletedObject: Bring a deleted object back.
+func (a *Admin) RestoreDeletedObject(ctx context.Context, bucket string, req RestoreDeletedObjectRequest) error {
+	return a.Do(ctx, "POST", path("/buckets/%s/undelete", bucket), nil, req, nil)
 }
 
 // GetSharing: What people without an account can read.
-func (c *Client) GetSharing(ctx context.Context, bucket string, req GetSharingRequest) (*GetSharingResult, error) {
+func (a *Admin) GetSharing(ctx context.Context, bucket string, req GetSharingRequest) (*GetSharingResult, error) {
 	q := query{}
 	if req.Key != nil {
 		q.set("key", *req.Key)
 	}
 	out := new(GetSharingResult)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/sharing", bucket), q, nil, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/sharing", bucket), q, nil, out)
 }
 
-// SetPublic: Make an object, a folder or the bucket public or private.
-func (c *Client) SetPublic(ctx context.Context, bucket string, req SetPublicRequest) (*SetPublicResult, error) {
-	out := new(SetPublicResult)
-	return out, c.Do(ctx, "PUT", path("/buckets/%s/sharing/public", bucket), nil, req, out)
+// SetPublicAccess: Make an object, a folder or the bucket public or private.
+func (a *Admin) SetPublicAccess(ctx context.Context, bucket string, req SetPublicAccessRequest) (*SetPublicAccessResult, error) {
+	out := new(SetPublicAccessResult)
+	return out, a.Do(ctx, "PUT", path("/buckets/%s/sharing/public", bucket), nil, req, out)
 }
 
-// CreateLink: Create a link to an object.
-func (c *Client) CreateLink(ctx context.Context, bucket string, req CreateLinkRequest) (*Link, error) {
+// CreateShareLink: Create a link to an object.
+func (a *Admin) CreateShareLink(ctx context.Context, bucket string, req CreateShareLinkRequest) (*Link, error) {
 	out := new(Link)
-	return out, c.Do(ctx, "POST", path("/buckets/%s/sharing/links", bucket), nil, req, out)
+	return out, a.Do(ctx, "POST", path("/buckets/%s/sharing/links", bucket), nil, req, out)
 }
 
-// EndLink: End a link.
-func (c *Client) EndLink(ctx context.Context, bucket string, req EndLinkRequest) error {
+// DeleteShareLink: End a link.
+func (a *Admin) DeleteShareLink(ctx context.Context, bucket string, req DeleteShareLinkRequest) error {
 	q := query{}
 	q.set("id", req.ID)
-	return c.Do(ctx, "DELETE", path("/buckets/%s/sharing/links", bucket), q, nil, nil)
+	return a.Do(ctx, "DELETE", path("/buckets/%s/sharing/links", bucket), q, nil, nil)
 }
 
-// GetObjectDetails: Details of an object.
-func (c *Client) GetObjectDetails(ctx context.Context, bucket string, req GetObjectDetailsRequest) (*json.RawMessage, error) {
-	q := query{}
-	q.set("key", req.Key)
+// DeleteObjects: Delete up to 1000 keys, or a folder: repeat it while more is true.
+func (a *Admin) DeleteObjects(ctx context.Context, bucket string, req DeleteObjectsRequest) (*DeleteObjectsResult, error) {
+	out := new(DeleteObjectsResult)
+	return out, a.Do(ctx, "POST", path("/buckets/%s/delete", bucket), nil, req, out)
+}
+
+// ListUnfinishedUploads: Unfinished multipart uploads.
+func (a *Admin) ListUnfinishedUploads(ctx context.Context, bucket string) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/object", bucket), q, nil, out)
-}
-
-// PutObject: Upload an object (the body is its content).
-func (c *Client) PutObject(ctx context.Context, bucket string, req PutObjectRequest, data io.Reader, size int64) (*PutObjectResult, error) {
-	q := query{}
-	q.set("key", req.Key)
-	if req.Overwrite != nil {
-		q.set("overwrite", *req.Overwrite)
-	}
-	out := new(PutObjectResult)
-	return out, c.upload(ctx, "PUT", path("/buckets/%s/object", bucket), q, data, size, out)
-}
-
-// GetObject: Download an object.
-func (c *Client) GetObject(ctx context.Context, bucket string, req GetObjectRequest) (io.ReadCloser, error) {
-	q := query{}
-	q.set("key", req.Key)
-	if req.Version != nil {
-		q.set("version", *req.Version)
-	}
-	return c.stream(ctx, "GET", path("/buckets/%s/download", bucket), q)
-}
-
-// DeleteObjects: Delete keys or a whole prefix, up to 500 objects per call.
-func (c *Client) DeleteObjects(ctx context.Context, bucket string, req DeleteObjectsRequest) error {
-	return c.Do(ctx, "POST", path("/buckets/%s/delete", bucket), nil, req, nil)
-}
-
-// ListUploads: Unfinished multipart uploads.
-func (c *Client) ListUploads(ctx context.Context, bucket string) (*json.RawMessage, error) {
-	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/buckets/%s/uploads", bucket), nil, nil, out)
-}
-
-// BeginUpload: Begin to upload a large object in parts.
-func (c *Client) BeginUpload(ctx context.Context, bucket string, req BeginUploadRequest) (*BeginUploadResult, error) {
-	out := new(BeginUploadResult)
-	return out, c.Do(ctx, "POST", path("/buckets/%s/uploads", bucket), nil, req, out)
+	return out, a.Do(ctx, "GET", path("/buckets/%s/uploads", bucket), nil, nil, out)
 }
 
 // AbortUpload: Abort a multipart upload.
-func (c *Client) AbortUpload(ctx context.Context, bucket string, req AbortUploadRequest) error {
+func (a *Admin) AbortUpload(ctx context.Context, bucket string, req AbortUploadRequest) error {
 	q := query{}
 	q.set("key", req.Key)
 	q.set("id", req.ID)
-	return c.Do(ctx, "DELETE", path("/buckets/%s/uploads", bucket), q, nil, nil)
-}
-
-// UploadPart: Upload one part (the body is its content): 5 MiB to 5 GiB, the last may be smaller.
-func (c *Client) UploadPart(ctx context.Context, bucket string, req UploadPartRequest, data io.Reader, size int64) (*UploadPartResult, error) {
-	q := query{}
-	q.set("key", req.Key)
-	q.set("id", req.ID)
-	q.set("part", req.Part)
-	out := new(UploadPartResult)
-	return out, c.upload(ctx, "PUT", path("/buckets/%s/uploads/part", bucket), q, data, size, out)
-}
-
-// CompleteUpload: Make an object of the parts.
-func (c *Client) CompleteUpload(ctx context.Context, bucket string, req CompleteUploadRequest) (*CompleteUploadResult, error) {
-	out := new(CompleteUploadResult)
-	return out, c.Do(ctx, "POST", path("/buckets/%s/uploads/complete", bucket), nil, req, out)
+	return a.Do(ctx, "DELETE", path("/buckets/%s/uploads", bucket), q, nil, nil)
 }
 
 // ListUsers: List users.
-func (c *Client) ListUsers(ctx context.Context) (*ListUsersResult, error) {
+func (a *Admin) ListUsers(ctx context.Context) (*ListUsersResult, error) {
 	out := new(ListUsersResult)
-	return out, c.Do(ctx, "GET", "/iam/users", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/iam/users", nil, nil, out)
 }
 
 // CreateUser: Create a user.
-func (c *Client) CreateUser(ctx context.Context, req CreateUserRequest) error {
-	return c.Do(ctx, "POST", "/iam/users", nil, req, nil)
+func (a *Admin) CreateUser(ctx context.Context, req CreateUserRequest) error {
+	return a.Do(ctx, "POST", "/iam/users", nil, req, nil)
 }
 
 // GetUser: Details of a user.
-func (c *Client) GetUser(ctx context.Context, user string) (*UserDetail, error) {
+func (a *Admin) GetUser(ctx context.Context, user string) (*UserDetail, error) {
 	out := new(UserDetail)
-	return out, c.Do(ctx, "GET", path("/iam/users/%s", user), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/iam/users/%s", user), nil, nil, out)
 }
 
 // DeleteUser: Delete a user.
-func (c *Client) DeleteUser(ctx context.Context, user string) error {
-	return c.Do(ctx, "DELETE", path("/iam/users/%s", user), nil, nil, nil)
+func (a *Admin) DeleteUser(ctx context.Context, user string) error {
+	return a.Do(ctx, "DELETE", path("/iam/users/%s", user), nil, nil, nil)
 }
 
 // SetUserStatus: Enable or disable a user.
-func (c *Client) SetUserStatus(ctx context.Context, user string, req SetUserStatusRequest) error {
-	return c.Do(ctx, "POST", path("/iam/users/%s/status", user), nil, req, nil)
+func (a *Admin) SetUserStatus(ctx context.Context, user string, req SetUserStatusRequest) error {
+	return a.Do(ctx, "POST", path("/iam/users/%s/status", user), nil, req, nil)
 }
 
 // SetUserPassword: Set a user's password.
-func (c *Client) SetUserPassword(ctx context.Context, user string, req SetUserPasswordRequest) error {
-	return c.Do(ctx, "POST", path("/iam/users/%s/password", user), nil, req, nil)
+func (a *Admin) SetUserPassword(ctx context.Context, user string, req SetUserPasswordRequest) error {
+	return a.Do(ctx, "POST", path("/iam/users/%s/password", user), nil, req, nil)
 }
 
 // ResetUserMFA: Remove a user's second factor.
-func (c *Client) ResetUserMFA(ctx context.Context, user string) error {
-	return c.Do(ctx, "POST", path("/iam/users/%s/mfa/reset", user), nil, nil, nil)
+func (a *Admin) ResetUserMFA(ctx context.Context, user string) error {
+	return a.Do(ctx, "POST", path("/iam/users/%s/mfa/reset", user), nil, nil, nil)
 }
 
 // AttachUserPolicy: Attach a policy.
-func (c *Client) AttachUserPolicy(ctx context.Context, user string, req AttachUserPolicyRequest) error {
-	return c.Do(ctx, "POST", path("/iam/users/%s/policies", user), nil, req, nil)
+func (a *Admin) AttachUserPolicy(ctx context.Context, user string, req AttachUserPolicyRequest) error {
+	return a.Do(ctx, "POST", path("/iam/users/%s/policies", user), nil, req, nil)
 }
 
 // DetachUserPolicy: Detach a policy.
-func (c *Client) DetachUserPolicy(ctx context.Context, user string, policy string) error {
-	return c.Do(ctx, "DELETE", path("/iam/users/%s/policies/%s", user, policy), nil, nil, nil)
+func (a *Admin) DetachUserPolicy(ctx context.Context, user string, policy string) error {
+	return a.Do(ctx, "DELETE", path("/iam/users/%s/policies/%s", user, policy), nil, nil, nil)
 }
 
 // ListUserSessions: Open sessions of a user.
-func (c *Client) ListUserSessions(ctx context.Context, user string) (*json.RawMessage, error) {
+func (a *Admin) ListUserSessions(ctx context.Context, user string) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/iam/users/%s/sessions", user), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/iam/users/%s/sessions", user), nil, nil, out)
 }
 
-// EndSession: End a session.
-func (c *Client) EndSession(ctx context.Context, sessionId string) error {
-	return c.Do(ctx, "DELETE", path("/iam/sessions/%s", sessionId), nil, nil, nil)
+// DeleteSession: End a session.
+func (a *Admin) DeleteSession(ctx context.Context, sessionId string) error {
+	return a.Do(ctx, "DELETE", path("/iam/sessions/%s", sessionId), nil, nil, nil)
 }
 
-// ListUserKeys: List a user's access keys.
-func (c *Client) ListUserKeys(ctx context.Context, user string) (*ListUserKeysResult, error) {
-	out := new(ListUserKeysResult)
-	return out, c.Do(ctx, "GET", path("/iam/users/%s/keys", user), nil, nil, out)
+// ListUserAccessKeys: List a user's access keys.
+func (a *Admin) ListUserAccessKeys(ctx context.Context, user string) (*ListUserAccessKeysResult, error) {
+	out := new(ListUserAccessKeysResult)
+	return out, a.Do(ctx, "GET", path("/iam/users/%s/keys", user), nil, nil, out)
 }
 
-// CreateKey: Create an access key or service account.
-func (c *Client) CreateKey(ctx context.Context, user string, req CreateKeyRequest) (*NewAccessKey, error) {
+// CreateAccessKey: Create an access key or service account.
+func (a *Admin) CreateAccessKey(ctx context.Context, user string, req CreateAccessKeyRequest) (*NewAccessKey, error) {
 	out := new(NewAccessKey)
-	return out, c.Do(ctx, "POST", path("/iam/users/%s/keys", user), nil, req, out)
+	return out, a.Do(ctx, "POST", path("/iam/users/%s/keys", user), nil, req, out)
 }
 
-// SetKeyStatus: Enable or disable a key.
-func (c *Client) SetKeyStatus(ctx context.Context, keyId string, req SetKeyStatusRequest) error {
-	return c.Do(ctx, "POST", path("/iam/keys/%s/status", keyId), nil, req, nil)
+// SetAccessKeyStatus: Enable or disable a key.
+func (a *Admin) SetAccessKeyStatus(ctx context.Context, keyId string, req SetAccessKeyStatusRequest) error {
+	return a.Do(ctx, "POST", path("/iam/keys/%s/status", keyId), nil, req, nil)
 }
 
-// DeleteKey: Delete a key.
-func (c *Client) DeleteKey(ctx context.Context, keyId string) error {
-	return c.Do(ctx, "DELETE", path("/iam/keys/%s", keyId), nil, nil, nil)
+// DeleteAccessKey: Delete a key.
+func (a *Admin) DeleteAccessKey(ctx context.Context, keyId string) error {
+	return a.Do(ctx, "DELETE", path("/iam/keys/%s", keyId), nil, nil, nil)
 }
 
 // ListGroups: List groups.
-func (c *Client) ListGroups(ctx context.Context) (*ListGroupsResult, error) {
+func (a *Admin) ListGroups(ctx context.Context) (*ListGroupsResult, error) {
 	out := new(ListGroupsResult)
-	return out, c.Do(ctx, "GET", "/iam/groups", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/iam/groups", nil, nil, out)
 }
 
 // CreateGroup: Create a group.
-func (c *Client) CreateGroup(ctx context.Context, req CreateGroupRequest) error {
-	return c.Do(ctx, "POST", "/iam/groups", nil, req, nil)
+func (a *Admin) CreateGroup(ctx context.Context, req CreateGroupRequest) error {
+	return a.Do(ctx, "POST", "/iam/groups", nil, req, nil)
 }
 
 // GetGroup: Details of a group.
-func (c *Client) GetGroup(ctx context.Context, group string) (*Group, error) {
+func (a *Admin) GetGroup(ctx context.Context, group string) (*Group, error) {
 	out := new(Group)
-	return out, c.Do(ctx, "GET", path("/iam/groups/%s", group), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/iam/groups/%s", group), nil, nil, out)
 }
 
 // DeleteGroup: Delete a group.
-func (c *Client) DeleteGroup(ctx context.Context, group string) error {
-	return c.Do(ctx, "DELETE", path("/iam/groups/%s", group), nil, nil, nil)
+func (a *Admin) DeleteGroup(ctx context.Context, group string) error {
+	return a.Do(ctx, "DELETE", path("/iam/groups/%s", group), nil, nil, nil)
 }
 
 // AddGroupMember: Add a member.
-func (c *Client) AddGroupMember(ctx context.Context, group string, req AddGroupMemberRequest) error {
-	return c.Do(ctx, "POST", path("/iam/groups/%s/members", group), nil, req, nil)
+func (a *Admin) AddGroupMember(ctx context.Context, group string, req AddGroupMemberRequest) error {
+	return a.Do(ctx, "POST", path("/iam/groups/%s/members", group), nil, req, nil)
 }
 
 // RemoveGroupMember: Remove a member.
-func (c *Client) RemoveGroupMember(ctx context.Context, group string, user string) error {
-	return c.Do(ctx, "DELETE", path("/iam/groups/%s/members/%s", group, user), nil, nil, nil)
+func (a *Admin) RemoveGroupMember(ctx context.Context, group string, user string) error {
+	return a.Do(ctx, "DELETE", path("/iam/groups/%s/members/%s", group, user), nil, nil, nil)
 }
 
 // AttachGroupPolicy: Attach a policy.
-func (c *Client) AttachGroupPolicy(ctx context.Context, group string, req AttachGroupPolicyRequest) error {
-	return c.Do(ctx, "POST", path("/iam/groups/%s/policies", group), nil, req, nil)
+func (a *Admin) AttachGroupPolicy(ctx context.Context, group string, req AttachGroupPolicyRequest) error {
+	return a.Do(ctx, "POST", path("/iam/groups/%s/policies", group), nil, req, nil)
 }
 
 // DetachGroupPolicy: Detach a policy.
-func (c *Client) DetachGroupPolicy(ctx context.Context, group string, policy string) error {
-	return c.Do(ctx, "DELETE", path("/iam/groups/%s/policies/%s", group, policy), nil, nil, nil)
+func (a *Admin) DetachGroupPolicy(ctx context.Context, group string, policy string) error {
+	return a.Do(ctx, "DELETE", path("/iam/groups/%s/policies/%s", group, policy), nil, nil, nil)
 }
 
 // ListPolicies: List policies.
-func (c *Client) ListPolicies(ctx context.Context) (*json.RawMessage, error) {
+func (a *Admin) ListPolicies(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/iam/policies", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/iam/policies", nil, nil, out)
 }
 
-// PutPolicy: Create or change a policy.
-func (c *Client) PutPolicy(ctx context.Context, req PutPolicyRequest) error {
-	return c.Do(ctx, "POST", "/iam/policies", nil, req, nil)
+// SetPolicy: Create or change a policy.
+func (a *Admin) SetPolicy(ctx context.Context, req SetPolicyRequest) error {
+	return a.Do(ctx, "POST", "/iam/policies", nil, req, nil)
 }
 
 // GetPolicy: A policy with its versions.
-func (c *Client) GetPolicy(ctx context.Context, policy string) (*json.RawMessage, error) {
+func (a *Admin) GetPolicy(ctx context.Context, policy string) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", path("/iam/policies/%s", policy), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/iam/policies/%s", policy), nil, nil, out)
 }
 
 // DeletePolicy: Delete a policy.
-func (c *Client) DeletePolicy(ctx context.Context, policy string) error {
-	return c.Do(ctx, "DELETE", path("/iam/policies/%s", policy), nil, nil, nil)
+func (a *Admin) DeletePolicy(ctx context.Context, policy string) error {
+	return a.Do(ctx, "DELETE", path("/iam/policies/%s", policy), nil, nil, nil)
 }
 
-// CheckPolicy: Check a document without saving.
-func (c *Client) CheckPolicy(ctx context.Context, req CheckPolicyRequest) (*CheckPolicyResult, error) {
-	out := new(CheckPolicyResult)
-	return out, c.Do(ctx, "POST", "/iam/policy-check", nil, req, out)
+// ValidatePolicy: Check a document without saving.
+func (a *Admin) ValidatePolicy(ctx context.Context, req ValidatePolicyRequest) (*ValidatePolicyResult, error) {
+	out := new(ValidatePolicyResult)
+	return out, a.Do(ctx, "POST", "/iam/policy-check", nil, req, out)
 }
 
 // GetPolicyCatalogue: Known actions, conditions and operators.
-func (c *Client) GetPolicyCatalogue(ctx context.Context) (*json.RawMessage, error) {
+func (a *Admin) GetPolicyCatalogue(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/iam/policy-catalogue", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/iam/policy-catalogue", nil, nil, out)
 }
 
-// Simulate: Would this request be allowed?.
-func (c *Client) Simulate(ctx context.Context, req SimulateRequest) (*SimulateResult, error) {
-	out := new(SimulateResult)
-	return out, c.Do(ctx, "POST", "/iam/simulate", nil, req, out)
+// SimulatePolicy: Would this request be allowed?.
+func (a *Admin) SimulatePolicy(ctx context.Context, req SimulatePolicyRequest) (*SimulatePolicyResult, error) {
+	out := new(SimulatePolicyResult)
+	return out, a.Do(ctx, "POST", "/iam/simulate", nil, req, out)
 }
 
 // ListIdentityProviders: List providers.
-func (c *Client) ListIdentityProviders(ctx context.Context) (*json.RawMessage, error) {
+func (a *Admin) ListIdentityProviders(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/iam/identity-providers", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/iam/identity-providers", nil, nil, out)
 }
 
 // CreateIdentityProvider: Add a provider.
-func (c *Client) CreateIdentityProvider(ctx context.Context, req CreateIdentityProviderRequest) error {
-	return c.Do(ctx, "POST", "/iam/identity-providers", nil, req, nil)
+func (a *Admin) CreateIdentityProvider(ctx context.Context, req CreateIdentityProviderRequest) error {
+	return a.Do(ctx, "POST", "/iam/identity-providers", nil, req, nil)
 }
 
 // GetIdentityProvider: A provider.
-func (c *Client) GetIdentityProvider(ctx context.Context, provider string) (*Provider, error) {
+func (a *Admin) GetIdentityProvider(ctx context.Context, provider string) (*Provider, error) {
 	out := new(Provider)
-	return out, c.Do(ctx, "GET", path("/iam/identity-providers/%s", provider), nil, nil, out)
+	return out, a.Do(ctx, "GET", path("/iam/identity-providers/%s", provider), nil, nil, out)
 }
 
-// PutIdentityProvider: Change a provider.
-func (c *Client) PutIdentityProvider(ctx context.Context, provider string, req PutIdentityProviderRequest) error {
-	return c.Do(ctx, "PUT", path("/iam/identity-providers/%s", provider), nil, req, nil)
+// UpdateIdentityProvider: Change a provider.
+func (a *Admin) UpdateIdentityProvider(ctx context.Context, provider string, req UpdateIdentityProviderRequest) error {
+	return a.Do(ctx, "PUT", path("/iam/identity-providers/%s", provider), nil, req, nil)
 }
 
 // DeleteIdentityProvider: Remove a provider.
-func (c *Client) DeleteIdentityProvider(ctx context.Context, provider string) error {
-	return c.Do(ctx, "DELETE", path("/iam/identity-providers/%s", provider), nil, nil, nil)
+func (a *Admin) DeleteIdentityProvider(ctx context.Context, provider string) error {
+	return a.Do(ctx, "DELETE", path("/iam/identity-providers/%s", provider), nil, nil, nil)
 }
 
 // TestIdentityProvider: Read a provider's configuration.
-func (c *Client) TestIdentityProvider(ctx context.Context, req TestIdentityProviderRequest) error {
-	return c.Do(ctx, "POST", "/iam/identity-provider-test", nil, req, nil)
+func (a *Admin) TestIdentityProvider(ctx context.Context, req TestIdentityProviderRequest) error {
+	return a.Do(ctx, "POST", "/iam/identity-provider-test", nil, req, nil)
 }
 
 // GetSecurityOverview: Findings for the security center.
-func (c *Client) GetSecurityOverview(ctx context.Context) (*json.RawMessage, error) {
+func (a *Admin) GetSecurityOverview(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/security/overview", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/security/overview", nil, nil, out)
 }
 
-// ListAllKeys: Every access key.
-func (c *Client) ListAllKeys(ctx context.Context) (*ListAllKeysResult, error) {
-	out := new(ListAllKeysResult)
-	return out, c.Do(ctx, "GET", "/security/keys", nil, nil, out)
+// ListAccessKeys: Every access key.
+func (a *Admin) ListAccessKeys(ctx context.Context) (*ListAccessKeysResult, error) {
+	out := new(ListAccessKeysResult)
+	return out, a.Do(ctx, "GET", "/security/keys", nil, nil, out)
 }
 
-// ListAllSessions: Every open session.
-func (c *Client) ListAllSessions(ctx context.Context) (*json.RawMessage, error) {
+// ListSessions: Every open session.
+func (a *Admin) ListSessions(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/security/sessions", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/security/sessions", nil, nil, out)
 }
 
 // GetSystemInfo: Version and disks of this node.
-func (c *Client) GetSystemInfo(ctx context.Context) (*json.RawMessage, error) {
+func (a *Admin) GetSystemInfo(ctx context.Context) (*json.RawMessage, error) {
 	out := new(json.RawMessage)
-	return out, c.Do(ctx, "GET", "/system/info", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/system/info", nil, nil, out)
 }
 
 // GetCluster: Nodes, disks and repairs.
-func (c *Client) GetCluster(ctx context.Context) (*Cluster, error) {
+func (a *Admin) GetCluster(ctx context.Context) (*Cluster, error) {
 	out := new(Cluster)
-	return out, c.Do(ctx, "GET", "/cluster", nil, nil, out)
+	return out, a.Do(ctx, "GET", "/cluster", nil, nil, out)
 }
 
 // DeclareDiskLost: Declare a missing disk lost.
-func (c *Client) DeclareDiskLost(ctx context.Context, req DeclareDiskLostRequest) error {
-	return c.Do(ctx, "POST", "/cluster/lost-disks", nil, req, nil)
+func (a *Admin) DeclareDiskLost(ctx context.Context, req DeclareDiskLostRequest) error {
+	return a.Do(ctx, "POST", "/cluster/lost-disks", nil, req, nil)
 }
 
 // RemoveNode: Remove a stopped node.
-func (c *Client) RemoveNode(ctx context.Context, node string) error {
-	return c.Do(ctx, "DELETE", path("/cluster/nodes/%s", node), nil, nil, nil)
+func (a *Admin) RemoveNode(ctx context.Context, node string) error {
+	return a.Do(ctx, "DELETE", path("/cluster/nodes/%s", node), nil, nil, nil)
 }
 
-// CheckDisks: Check all stored data now.
-func (c *Client) CheckDisks(ctx context.Context) error {
-	return c.Do(ctx, "POST", "/cluster/scrub", nil, nil, nil)
+// StartDiskCheck: Check all stored data now.
+func (a *Admin) StartDiskCheck(ctx context.Context) error {
+	return a.Do(ctx, "POST", "/cluster/scrub", nil, nil, nil)
 }
 
-// Rebalance: Start or stop moving data to disks and nodes that were added.
-func (c *Client) Rebalance(ctx context.Context, req RebalanceRequest) error {
-	return c.Do(ctx, "POST", "/cluster/rebalance", nil, req, nil)
+// SetRebalancing: Start or stop moving data to disks and nodes that were added.
+func (a *Admin) SetRebalancing(ctx context.Context, req SetRebalancingRequest) error {
+	return a.Do(ctx, "POST", "/cluster/rebalance", nil, req, nil)
 }

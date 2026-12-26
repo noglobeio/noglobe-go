@@ -349,3 +349,30 @@ func TestAdministration(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// Object lock can be on with a default time or without one.
+func TestObjectLock(t *testing.T) {
+	a := must[*Admin](t)(NewAdmin(serverConfig(t)))
+	const name = "go-lock"
+	ok := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	ok(a.CreateBucket(ctx, CreateBucketRequest{Name: name}))
+	defer func() { ok(a.DeleteBucket(ctx, name)) }()
+
+	month := &SetBucketObjectLockDefault{Mode: "GOVERNANCE", Period: 30}
+	for _, want := range []*SetBucketObjectLockDefault{nil, month, nil} {
+		ok(a.SetBucketObjectLock(ctx, name, SetBucketObjectLockRequest{Default: want}))
+		var bucket struct {
+			Lock *struct{ Default *SetBucketObjectLockDefault } `json:"object_lock"`
+		}
+		text := *must[*json.RawMessage](t)(a.GetBucket(ctx, name))
+		ok(json.Unmarshal(text, &bucket))
+		if bucket.Lock == nil || (bucket.Lock.Default == nil) != (want == nil) || want != nil && *bucket.Lock.Default != *want {
+			t.Errorf("want the default %+v: %s", want, text)
+		}
+	}
+}

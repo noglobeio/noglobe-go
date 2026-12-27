@@ -3,7 +3,9 @@ package noglobe
 import (
 	"context"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -336,6 +338,83 @@ func (c *Client) createLink(bucket, key string, expiresIn time.Duration, opts *L
 // until it ends, in 1 second to 7 days. It does not ask the server.
 func (c *Client) CreateUploadLink(bucket, key string, expiresIn time.Duration) (string, error) {
 	return c.link(http.MethodPut, bucket, key, expiresIn, 7*day, nil, time.Now())
+}
+
+// UploadFormOptions shapes a browser upload form. A zero value is valid.
+type UploadFormOptions struct {
+	KeyPrefix   string        // the allowed key prefix; ${filename} is appended
+	MaxBytes    int64         // largest upload in bytes, or 0 for no limit
+	ExpiresIn   time.Duration // 1 second to 7 days, or 0 for one hour
+	ContentType string        // if set, the required Content-Type
+}
+
+// UploadForm is a signed HTML form for a browser to POST a file straight to a
+// bucket. Render URL as the form action with method=post and
+// enctype=multipart/form-data, Fields as hidden inputs, and
+// <input type=file name=file> last.
+type UploadForm struct {
+	URL    string            `json:"url"`
+	Fields map[string]string `json:"fields"`
+}
+
+// CreateUploadForm signs a browser upload form without asking the server. The
+// access key never reaches the browser.
+func (c *Client) CreateUploadForm(bucket string, opts *UploadFormOptions) (*UploadForm, error) {
+	return c.createUploadForm(bucket, opts, time.Now())
+}
+
+func (c *Client) createUploadForm(bucket string, opts *UploadFormOptions, now time.Time) (*UploadForm, error) {
+	if !bucketName.MatchString(bucket) {
+		return nil, errors.New("noglobe: this is not a bucket name")
+	}
+	var o UploadFormOptions
+	if opts != nil {
+		o = *opts
+	}
+	expiresIn := o.ExpiresIn
+	if expiresIn == 0 {
+		expiresIn = time.Hour
+	}
+	if expiresIn < time.Second || expiresIn > 7*day {
+		return nil, errors.New("noglobe: ExpiresIn must be 1 second to 7 days")
+	}
+	if o.MaxBytes < 0 {
+		return nil, errors.New("noglobe: MaxBytes cannot be negative")
+	}
+	s := c.conn.signer
+	date := now.UTC().Format(dateForm)
+	expiration := now.Add(expiresIn).UTC().Format("2006-01-02T15:04:05Z")
+	credential := s.accessKey + "/" + s.scope(date)
+	cond := []any{
+		map[string]string{"bucket": bucket},
+		[]any{"starts-with", "$key", o.KeyPrefix},
+	}
+	if o.MaxBytes > 0 {
+		cond = append(cond, []any{"content-length-range", 0, o.MaxBytes})
+	}
+	if o.ContentType != "" {
+		cond = append(cond, map[string]string{"Content-Type": o.ContentType})
+	}
+	raw, err := json.Marshal(struct {
+		Expiration string `json:"expiration"`
+		Conditions []any  `json:"conditions"`
+	}{expiration, cond})
+	if err != nil {
+		return nil, err
+	}
+	policy := base64.StdEncoding.EncodeToString(raw)
+	fields := map[string]string{
+		"key":              o.KeyPrefix + "${filename}",
+		"x-amz-algorithm":  algorithm,
+		"x-amz-credential": credential,
+		"x-amz-date":       date,
+		"policy":           policy,
+		"x-amz-signature":  s.signPolicy(date, policy),
+	}
+	if o.ContentType != "" {
+		fields["Content-Type"] = o.ContentType
+	}
+	return &UploadForm{URL: c.public.String() + "/" + bucket, Fields: fields}, nil
 }
 
 func (c *Client) link(method, bucket, key string, expiresIn, most time.Duration, q query, now time.Time) (string, error) {

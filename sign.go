@@ -46,6 +46,15 @@ func (s signer) sign(date, canonical string) string {
 	return hex.EncodeToString(mac(key, text))
 }
 
+// signPolicy returns the signature of a base64 POST policy document.
+func (s signer) signPolicy(date, policy string) string {
+	key := s.start()
+	for _, part := range []string{date[:8], s.region, "s3", "aws4_request"} {
+		key = mac(key, part)
+	}
+	return hex.EncodeToString(mac(key, policy))
+}
+
 func mac(key []byte, text string) []byte {
 	h := hmac.New(sha256.New, key)
 	h.Write([]byte(text))

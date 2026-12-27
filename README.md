@@ -175,6 +175,7 @@ All methods of `noglobe.Client`:
 | `List(ctx, bucket, prefix)` | all files whose key begins with the prefix, for a `for` loop |
 | `CreateLink(bucket, key, expiresIn, options)` | a link to open the file, for up to 366 days |
 | `CreateUploadLink(bucket, key, expiresIn)` | a link to store the file with `PUT`, for up to 7 days |
+| `CreateUploadForm(bucket, options)` | a signed HTML form for a browser to POST a file, with a size and prefix limit |
 
 `UploadOptions` has `ContentType`, `Metadata`, `ExpiresIn` and `NoOverwrite`; `LinkOptions` has `DownloadAs`. Both may
 be `nil`. Each with an example: [Files](https://github.com/noglobeio/noglobe-go/blob/main/docs/wiki/Files.md).

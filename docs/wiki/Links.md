@@ -406,3 +406,29 @@ also list the bucket; a browser shows a page that says that the link does not wo
 Links that people make in the console with **Share** are a different kind: the server keeps a list of them and
 can end each one alone. A program can make them with `Admin.CreateShareLink`, see
 [all calls](Administration.md#all-calls).
+
+
+## A browser upload form
+
+`CreateUploadForm(bucket, options)` signs an HTML form that a browser can POST a
+file through, straight to a bucket, without the access key ever reaching the
+browser. Unlike `CreateUploadLink` (one `PUT`), the form carries a POST policy
+that limits the key prefix, the size and, optionally, the content type. It does
+not ask the server.
+
+`options` is a `*UploadFormOptions`: `KeyPrefix` ends the allowed key (the key
+becomes `KeyPrefix` + `${filename}`), `MaxBytes` caps the size, `ExpiresIn` is 1
+second to 7 days (one hour by default), and `ContentType`, if set, is required.
+The result has `URL`, the form action, and `Fields`, the hidden inputs. The
+file input must come last and be named `file`:
+
+```html
+<form action="{{.URL}}" method="post" enctype="multipart/form-data">
+  {{range $name, $value := .Fields}}<input type="hidden" name="{{$name}}" value="{{$value}}">
+  {{end}}<input type="file" name="file">
+  <button>Upload</button>
+</form>
+```
+
+The server stores the file and answers `204 No Content`, or the status that a
+`success_action_redirect` or `success_action_status` field asks for.

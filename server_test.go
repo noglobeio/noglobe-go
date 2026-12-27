@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -96,6 +97,29 @@ func hasStatus(err error, status int) bool {
 }
 
 const oddKey = "a b/ü+?&%'()*!~.txt"
+
+func TestUploadForm(t *testing.T) {
+	f := newFixture(t, "go-form-test")
+	form, err := f.client.CreateUploadForm(f.bucket, &UploadFormOptions{KeyPrefix: "forms/", MaxBytes: 1 << 20, ContentType: "text/plain"})
+	f.ok(err)
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	for k, v := range form.Fields {
+		f.ok(w.WriteField(k, v))
+	}
+	fw := must[io.Writer](t)(w.CreateFormFile("file", "note.txt"))
+	must[int](t)(fw.Write([]byte("go browser upload")))
+	f.ok(w.Close())
+	resp := must[*http.Response](t)(http.Post(form.URL, w.FormDataContentType(), &body))
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusNoContent {
+		b, _ := io.ReadAll(resp.Body)
+		t.Fatalf("status %d: %s", resp.StatusCode, b)
+	}
+	if got := f.text(f.client, "forms/note.txt"); got != "go browser upload" {
+		t.Fatalf("got %q", got)
+	}
+}
 
 func TestFiles(t *testing.T) {
 	f := newFixture(t, "go-files")
